@@ -1,0 +1,914 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "node"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?
+  access_token       String?
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  name               String?
+  email              String?   @unique
+  hashedPassword     String?
+  emailVerified      DateTime?
+  image              String?
+  company            String?
+  professionalTitle  String?
+  bio                String?
+  linkedinUrl        String?
+  githubUrl          String?
+  websiteUrl         String?
+  role               UserRole?
+  accounts           Account[]
+  sessions           Session[]
+  events             Event[]   @relation("EventOrganizer")
+  managedEvents      Event[]   @relation("EventAdmins")
+  sentInvitations    EventInvitation[] @relation("InvitedBy")
+  eventMessages      EventMessage[]
+  interactionResponses InteractionResponse[]
+  talentProfile      TalentProfile?
+  notifications      Notification[]
+  experiences        Experience[]
+  education          Education[]
+  surveys            Survey[]
+  forms              Form[]
+  individualProfile  IndividualProfile?
+  organizationProfile OrganizationProfile?
+  sentRequests       RecruitmentRequest[] @relation("SentRequests")
+  recruitmentCampaigns RecruitmentCampaign[]
+  candidatures       Candidature[]
+  passwordResetTokens PasswordResetToken[]
+  marketplaceProfile  MarketplaceProfile?
+
+  // Program Relations
+  programs           Program[] @relation("UserPrograms")
+  managedPrograms    Program[] @relation("ProgramResponsible")
+  evaluatingPrograms Program[] @relation("ProgramEvaluators")
+  programApplications ProgramApplication[] @relation("UserProgramApplications")
+  programEvaluations ProgramEvaluation[] @relation("ProgramEvaluator")
+  sentProgramMessages     ProgramMessage[] @relation("SentProgramMessages")
+  receivedProgramMessages ProgramMessage[] @relation("ReceivedProgramMessages")
+  blogPosts               BlogPost[]
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  excerpt     String
+  content     String
+  coverImage  String?
+  readingTime Int      @default(5)
+  published   Boolean  @default(true)
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum UserRole {
+  INDIVIDUAL
+  ORGANIZATION
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Experience {
+  id          String    @id @default(cuid())
+  title       String
+  company     String
+  location    String?
+  startDate   DateTime
+  endDate     DateTime?
+  description String?
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Education {
+  id            String    @id @default(cuid())
+  institution   String
+  degree        String
+  fieldOfStudy  String?
+  startDate     DateTime
+  endDate       DateTime?
+  description   String?
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TalentProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  bio         String?
+  skills      String?
+  experience  String?
+  isAvailable Boolean  @default(true)
+
+  staffRoles    EventStaff[]
+  speakerRoles  EventSpeaker[]
+  providerRoles EventProvider[]
+}
+
+model SponsorProfile {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  logoUrl     String?
+  description String?
+  website     String?
+  industry    String?
+  
+  sponsoredEvents EventSponsor[]
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  date        DateTime
+  location    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  organizer   User        @relation("EventOrganizer", fields: [organizerId], references: [id])
+  organizerId String
+  admins      User[]      @relation("EventAdmins")
+  invitations EventInvitation[]
+
+  // Recruitment-aligned relations
+  staff         Staff[]
+  sponsors      Sponsor[]
+  providers     Provider[]
+
+  // Legacy/Internal relations
+  eventStaff    EventStaff[]
+  eventSpeakers EventSpeaker[]
+  eventSponsors EventSponsor[]
+  eventProviders EventProvider[]
+
+  agendaItems AgendaItem[]
+  participants Participant[]
+  ticketTypes TicketType[]
+  eventAssets EventAsset[]
+  accommodations Accommodation[]
+  modality        String?
+  visibility      String        @default("PRIVATE")
+  endDate         DateTime?
+  category        String?
+  price           Float?
+  virtualLink     String?
+  imageUrl        String?
+  tags            String?
+  capacity        Int?
+  hasMultipleStages Boolean @default(false)
+  galleryItems    GalleryItem[]
+  payments        Payment[]
+  admissionCriteria String?
+  
+  rooms           Room[]
+  messages        EventMessage[]
+  emailSchedules  EmailSchedule[]
+  interactions    Json?
+  integrations    Json?
+  settings        Json?
+  forms           Form[] @relation("EventForms")
+  recruitmentRequests RecruitmentRequest[]
+  recruitmentCampaigns RecruitmentCampaign[]
+  programs             Program[]
+  eventInteractionList Interaction[]
+  
+  // Timeline Relation
+  timelinePhases TimelinePhase[]
+}
+
+model Staff {
+  id            String   @id @default(cuid())
+  name          String
+  role          String
+  email         String?
+  phone         String?
+  isAvailable   Boolean  @default(true)
+  hourlyRate    Float?
+  experience    String?
+  skills        String?   // Store as comma-separated or JSON if needed, sqlite friendly
+  portfolioUrl  String?
+  rating        Float?   @default(0)
+  reviewsCount  Int      @default(0)
+  
+  eventId       String
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  recruitmentRequests RecruitmentRequest[] @relation("StaffRequests")
+}
+
+model Sponsor {
+  id            String   @id @default(cuid())
+  name          String
+  company       String?
+  email         String?
+  level         String?  // 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM'
+  logoUrl       String?
+  website       String?
+  industry      String?
+  budgetRange   String?
+  
+  eventId       String
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  recruitmentRequests RecruitmentRequest[] @relation("SponsorRequests")
+}
+
+model Provider {
+  id            String   @id @default(cuid())
+  name          String
+  serviceType   String?
+  email         String?
+  pricing       String?  // 'HOURLY' | 'DAILY' | 'PROJECT'
+  minBudget     Float?
+  maxBudget     Float?
+  rating        Float?   @default(0)
+  certifications String?
+  
+  eventId       String
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  recruitmentRequests RecruitmentRequest[] @relation("ProviderRequests")
+}
+
+model Room {
+  id          String   @id @default(cuid())
+  name        String
+  capacity    Int?
+  description String?
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  agendaItems AgendaItem[]
+}
+
+model EventMessage {
+  id        String   @id @default(cuid())
+  content   String
+  type      String   @default("INTERNAL")
+  createdAt DateTime @default(now())
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model EmailSchedule {
+  id           String   @id @default(cuid())
+  templateType String
+  scheduledAt  DateTime
+  sent         Boolean  @default(false)
+  eventId      String
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model Interaction {
+  id          String   @id @default(cuid())
+  type        String
+  title       String
+  content     Json
+  status      String   @default("DRAFT")
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  responses   InteractionResponse[]
+}
+
+model InteractionResponse {
+  id            String   @id @default(cuid())
+  content       Json
+  createdAt     DateTime @default(now())
+  participantId String?
+  participant   Participant? @relation(fields: [participantId], references: [id])
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id])
+  interactionId String
+  interaction   Interaction @relation(fields: [interactionId], references: [id], onDelete: Cascade)
+}
+
+model EventStaff {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  talentId  String
+  talent    TalentProfile @relation(fields: [talentId], references: [id])
+  role      String
+  tasks     TaskAssignee[]
+
+  @@unique([eventId, talentId])
+}
+
+model EventSpeaker {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  talentId  String
+  talent    TalentProfile @relation(fields: [talentId], references: [id])
+  topic     String
+  agendaItems AgendaItem[]
+
+  @@unique([eventId, talentId])
+}
+
+model EventSponsor {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  sponsorId String
+  sponsor   SponsorProfile @relation(fields: [sponsorId], references: [id])
+  level     String
+
+  @@unique([eventId, sponsorId])
+}
+
+model EventProvider {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  talentId  String
+  talent    TalentProfile @relation(fields: [talentId], references: [id])
+  service   String
+
+  @@unique([eventId, talentId])
+}
+
+model AgendaItem {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  location    String?
+  speakerId   String?
+  speaker     EventSpeaker? @relation(fields: [speakerId], references: [id])
+  roomId      String?
+  room        Room?    @relation(fields: [roomId], references: [id])
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId     String
+}
+
+model Participant {
+  id             String   @id @default(cuid())
+  name           String
+  email          String
+  registrationDate DateTime @default(now())
+  status         String   @default("PENDING")
+  ticketTypeId   String?
+  ticketType     TicketType? @relation(fields: [ticketTypeId], references: [id])
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  payments      Payment[]
+  interactionResponses InteractionResponse[]
+
+  @@unique([eventId, email])
+}
+
+model TicketType {
+  id            String       @id @default(cuid())
+  name          String
+  price         Float
+  description   String?
+  availableFrom DateTime     @default(now())
+  availableTo   DateTime?
+  quantity      Int?
+  eventId       String
+  event         Event        @relation(fields: [eventId], references: [id])
+  participants  Participant[]
+}
+
+model EventAsset {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  url         String
+  description String?
+  code        String?  @unique // NEW: Unique code for referencing
+  category    String?
+  visibility  String   @default("ALL")
+  version     Int      @default(1)
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}
+
+model Accommodation {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  address     String?
+  website     String?
+  contactInfo String?
+  price       Float?
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id])
+}
+
+model GalleryItem {
+  id        String   @id @default(cuid())
+  url       String
+  type      String
+  description String?
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+}
+
+model PaymentMethod {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isEnabled Boolean  @default(true)
+  payments  Payment[]
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  amount          Float
+  currency        String
+  status          String
+  paymentDate     DateTime      @default(now())
+  transactionId   String?       @unique
+  participantId   String?
+  participant     Participant?  @relation(fields: [participantId], references: [id])
+  eventId         String
+  event           Event         @relation(fields: [eventId], references: [id])
+  paymentMethodId String
+  paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  type      String    // "INFO", "INVITATION", "ALERT"
+  title     String
+  message   String
+  read      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  data      Json?     // Will store { eventId, invitationId, type: 'EVENT_ADMIN' }
+}
+
+model EventInvitation {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  email       String
+  role        String   @default("ADMIN")
+  permissions Json?    // Array of allowed modules: ["agenda", "staff", "finance", etc.]
+  status      String   @default("PENDING") // PENDING, ACCEPTED, DECLINED
+  token       String   @unique @default(cuid())
+  invitedById String
+  invitedBy   User     @relation("InvitedBy", fields: [invitedById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([eventId, email])
+}
+
+model Survey {
+  id           String   @id @default(cuid())
+  name         String
+  content      Json?
+  publishedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  status       String   @default("draft")
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses    SurveyResponse[]
+
+  @@index([userId])
+}
+
+model SurveyResponse {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  answers   Json
+  surveyId  String
+  survey    Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+}
+
+model Form {
+  id           String   @id @default(cuid())
+  name         String
+  content      Json?
+  publishedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  status       String   @default("draft")
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId      String?
+  event        Event?   @relation("EventForms", fields: [eventId], references: [id])
+  responses    FormResponse[]
+  recruitmentCampaign RecruitmentCampaign?
+  program             Program? @relation("ProgramForm")
+  @@index([userId])
+}
+
+model FormResponse {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  answers   Json
+  formId    String
+  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  candidature Candidature?
+  programApplication ProgramApplication? @relation("ProgramApplicationForm")
+  @@index([formId])
+}
+
+model IndividualProfile {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName    String?
+  lastName     String?
+  dateOfBirth  DateTime?
+  gender       String?
+  address      String?
+  phoneNumber  String?
+  profilePicture String?
+}
+
+model OrganizationProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationName String?
+  industry        String?
+  website         String?
+  contactPersonName String?
+  contactPersonEmail String?
+  phoneNumber     String?
+  logo            String?
+}
+
+model MarketplaceProfile {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Public-facing profile information
+  bio                  String?   
+  headline             String?   // Short catchy phrase
+  profilePictureUrl    String?   // URL to a custom profile picture for marketplace, overrides User.image
+  portfolioUrls        Json?  // List of URLs (e.g., GitHub, Behance, personal website)
+
+  // Professional details
+  skills               Json?
+  servicesOffered      Json?
+  hourlyRate           Float?
+  dailyRate            Float?
+  projectRate          Float?
+  currency             String?   // e.g., "USD", "EUR"
+  availabilityStatus   String?   // e.g., "Available", "Busy", "Not Accepting New Projects"
+  responseTime         String?   // e.g., "within 24 hours", "1-2 business days"
+  
+  // Role flags (user can enable/disable their presence in different marketplace categories)
+  listAsTalent         Boolean   @default(false)
+  listAsProvider       Boolean   @default(false)
+  listAsSponsor        Boolean   @default(false)
+  
+  // Additional details for each role (can be stored here or in separate related models if complexity grows)
+  // Talent-specific
+  experienceYears      Int?
+  certifications       Json?
+  
+  // Provider-specific (e.g., for agencies, companies offering services)
+  companyName          String?
+  companyWebsite       String?
+  industry             String?
+  
+  // Sponsor-specific
+  sponsorshipInterests Json?  // e.g., "Gold", "Silver"
+  minSponsorshipAmount Float?
+  
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model RecruitmentRequest {
+  id           String   @id @default(cuid())
+  eventId      String
+  targetType   String
+  targetId     String
+  senderId     String
+  status       String   @default("PENDING")
+  message      String?
+  response     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sender       User     @relation("SentRequests", fields: [senderId], references: [id])
+
+  // Explicit relations for recruitment logic
+  staffId      String?
+  staff        Staff?   @relation("StaffRequests", fields: [staffId], references: [id])
+  sponsorId    String?
+  sponsor      Sponsor? @relation("SponsorRequests", fields: [sponsorId], references: [id])
+  providerId   String?
+  provider     Provider? @relation("ProviderRequests", fields: [providerId], references: [id])
+
+  @@index([eventId])
+  @@index([targetId, targetType])
+  @@unique([eventId, targetId, targetType])
+}
+
+model RecruitmentCampaign {
+  id           String        @id @default(cuid())
+  title        String
+  description  String?
+  status       String        @default("DRAFT")
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId      String?
+  event        Event?        @relation(fields: [eventId], references: [id])
+  formId       String?       @unique
+  form         Form?         @relation(fields: [formId], references: [id])
+  candidatures Candidature[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([eventId])
+}
+
+model Candidature {
+  id             String             @id @default(cuid())
+  campaignId     String
+  campaign       RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?              @relation(fields: [userId], references: [id])
+  formResponseId String             @unique
+  formResponse   FormResponse       @relation(fields: [formResponseId], references: [id], onDelete: Cascade)
+  status         String             @default("PENDING")
+  statusReason   String?
+  score          Float?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([campaignId])
+  @@index([userId])
+}
+
+enum ProgramType {
+  CALL_FOR_APPLICATIONS
+  CALL_FOR_PROJECTS
+  COMPETITION
+  INCUBATION_ACCELERATION
+  CERTIFICATION
+  SCHOLARSHIP
+  AWARD_PRIZE
+}
+
+enum ProgramVisibility {
+  PUBLIC
+  PRIVATE
+  INVITATION_ONLY
+}
+
+model Program {
+  id                String            @id @default(cuid())
+  title             String
+  subtitle          String?
+  description       String?
+  type              ProgramType
+  visibility        ProgramVisibility @default(PUBLIC)
+  logoUrl           String?
+  coverImageUrl     String?
+  tags              String?
+  industry          String?
+
+  responsibleUserId String?
+  responsibleUser   User?             @relation("ProgramResponsible", fields: [responsibleUserId], references: [id])
+
+  startDate         DateTime?
+  endDate           DateTime?
+  validationDeadline DateTime?
+  resultsDate       DateTime?
+  phases            ProgramPhase[]
+  
+  isIndividual      Boolean           @default(true)
+  maxParticipantsPerTeam Int?
+  eligibleCountries String?
+  eligibilityCriteria String?
+  maxApplicationsPerUser Int          @default(1)
+
+  userId            String
+  user              User              @relation("UserPrograms", fields: [userId], references: [id], onDelete: Cascade)
+  eventId           String?
+  event             Event?            @relation(fields: [eventId], references: [id])
+  formId            String?           @unique
+  form              Form?             @relation("ProgramForm", fields: [formId], references: [id], onDelete: SetNull)
+  evaluators        User[]            @relation("ProgramEvaluators")
+  criteria          ProgramCriterion[]
+  statuses          ProgramStatus[]
+  applications      ProgramApplication[]
+  messages          ProgramMessage[]
+
+  status            String            @default("DRAFT")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([userId])
+}
+
+model ProgramPhase {
+  id          String   @id @default(cuid())
+  name        String
+  startDate   DateTime
+  endDate     DateTime
+  description String?
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProgramStatus {
+  id          String   @id @default(cuid())
+  name        String
+  color       String   @default("#3b82f6")
+  order       Int      @default(0)
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  applications ProgramApplication[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProgramCriterion {
+  id          String   @id @default(cuid())
+  name        String
+  category    String?
+  weight      Float    @default(1.0)
+  maxScore    Int      @default(10)
+  description String?
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  evaluations ProgramEvaluation[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProgramApplication {
+  id                String             @id @default(cuid())
+  programId         String
+  program           Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
+  userId            String?            
+  user              User?              @relation("UserProgramApplications", fields: [userId], references: [id])
+  formResponseId    String             @unique
+  formResponse      FormResponse       @relation("ProgramApplicationForm", fields: [formResponseId], references: [id], onDelete: Cascade)
+  statusId          String?
+  status            ProgramStatus?     @relation(fields: [statusId], references: [id])
+  score             Float?             @default(0.0)
+  evaluations       ProgramEvaluation[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([programId])
+}
+
+model ProgramEvaluation {
+  id            String             @id @default(cuid())
+  applicationId String
+  application   ProgramApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  evaluatorId   String
+  evaluator     User               @relation("ProgramEvaluator", fields: [evaluatorId], references: [id])
+  criterionId   String
+  criterion     ProgramCriterion   @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  score         Float
+  comment       String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@unique([applicationId, evaluatorId, criterionId])
+}
+
+model ProgramMessage {
+  id          String   @id @default(cuid())
+  subject     String
+  content     String
+  type        String
+  category    String
+  status      String   @default("SENT")
+
+  senderId    String
+  sender      User     @relation("SentProgramMessages", fields: [senderId], references: [id])
+
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  recipientId String?
+  recipient   User?    @relation("ReceivedProgramMessages", fields: [recipientId], references: [id])
+  recipientEmail String?
+
+  createdAt   DateTime @default(now())
+
+  @@index([programId])
+  @@index([senderId])
+}
+
+model TimelinePhase {
+  id          String         @id @default(cuid())
+  title       String
+  order       Int
+  startDate   DateTime?
+  endDate     DateTime?
+  color       String         @default("blue")
+  eventId     String
+  event       Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tasks       TimelineTask[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([eventId])
+}
+
+model TimelineTask {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  order       Int
+  resources   String?
+  phaseId     String
+  phase       TimelinePhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  assignees   TaskAssignee[]
+  dependencies TaskDependency[] @relation("DependencyTarget")
+  dependentOn  TaskDependency[] @relation("DependencySource")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([phaseId])
+}
+
+model TaskAssignee {
+  id          String       @id @default(cuid())
+  taskId      String
+  task        TimelineTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  staffId     String
+  staff       EventStaff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, staffId])
+}
+
+model TaskDependency {
+  id        String       @id @default(cuid())
+  sourceId  String
+  source    TimelineTask @relation("DependencySource", fields: [sourceId], references: [id], onDelete: Cascade)
+  targetId  String
+  target    TimelineTask @relation("DependencyTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, targetId])
+}

@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  /* Backgrounds */
+  --color-background-primary: #ffffff;
+  --color-background-secondary: #f7f7f8;
+  --color-background-tertiary: #fcfcfc;
+  --color-background-info: #EEEDFE;
+  --color-background-success: #EAF3DE;
+  --color-background-warning: #FAEEDA;
+  --color-background-danger: #FCEBEB;
+
+  /* Textes */
+  --color-text-primary: #111111;
+  --color-text-secondary: #666666;
+  --color-text-tertiary: #999999;
+  --color-text-info: #26215C;
+  --color-text-success: #173404;
+  --color-text-warning: #412402;
+  --color-text-danger: #501313;
+
+  /* Bordures */
+  --color-border-tertiary: rgba(0, 0, 0, 0.08);
+  --color-border-secondary: rgba(0, 0, 0, 0.15);
+  --color-border-primary: rgba(0, 0, 0, 0.25);
+  --color-border-info: #4c44cf;
+
+  /* Layout */
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-xl: 16px;
+
+  /* Fonts */
+  --font-sans: var(--font-inter), sans-serif;
+  --font-serif: var(--font-milonga), serif;
+
+  /* Ramps */
+  --c-purple-50: #EEEDFE; --c-purple-600: #4c44cf; --c-purple-800: #26215C;
+  --c-teal-50: #E1F5EE;   --c-teal-600: #0d9488;   --c-teal-800: #04342C;
+  --c-coral-50: #FAECE7;  --c-coral-600: #ea580c;  --c-coral-800: #4A1B0C;
+  --c-pink-50: #FBEAF0;   --c-pink-600: #db2777;   --c-pink-800: #4B1528;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background-primary: #111111;
+    --color-background-secondary: #1a1a1a;
+    --color-background-tertiary: #0a0a0a;
+    --color-text-primary: #eeeeee;
+    --color-text-secondary: #aaaaaa;
+    --color-text-tertiary: #666666;
+    --color-border-tertiary: rgba(255, 255, 255, 0.08);
+    --color-border-secondary: rgba(255, 255, 255, 0.15);
+    
+    --c-purple-50: #26215C; --c-purple-600: #818cf8; --c-purple-800: #EEEDFE;
+    --c-teal-50: #04342C;   --c-teal-600: #2dd4bf;   --c-teal-800: #E1F5EE;
+    --c-coral-50: #4A1B0C;  --c-coral-600: #fb923c;  --c-coral-800: #FAECE7;
+    --c-pink-50: #4B1528;   --c-pink-600: #f472b6;   --c-pink-800: #FBEAF0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid transparent; /* Reset complet des bordures */
+}
+
+body {
+  background-color: var(--color-background-tertiary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 { font-size: 22px; font-weight: 500; line-height: 1.2; }
+h2 { font-size: 18px; font-weight: 500; }
+h3 { font-size: 16px; font-weight: 500; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes moveCursor {
+  0% { transform: translate(0, 0); }
+  30% { transform: translate(150px, -100px); }
+  50% { transform: translate(150px, -100px); scale: 0.9; }
+  100% { transform: translate(0, 0); }
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--color-background-tertiary); }
+::-webkit-scrollbar-thumb { background: var(--color-border-secondary); border-radius: 10px; }

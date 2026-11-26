@@ -70,7 +70,7 @@ export default async function ProfilePage() {
       ...event,
       date: event.date?.toISOString() || '',
       participants: event._count?.participants ?? 0,
-      status: 'published', // Ajout d'un statut par défaut
+      status: 'published' as const, // Ajout d'un statut par défaut
       // Add createdAt and updatedAt if they exist on your Event model
       // createdAt: event.createdAt.toISOString(),
       // updatedAt: event.updatedAt.toISOString(),

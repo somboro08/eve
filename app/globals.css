@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@config "../tailwind.config.ts";
 
 :root {
   /* Backgrounds */
@@ -24,6 +25,9 @@
   --color-border-secondary: rgba(0, 0, 0, 0.15);
   --color-border-primary: rgba(0, 0, 0, 0.25);
   --color-border-info: #4c44cf;
+  --color-border-success: #b7d99a;
+  --color-border-warning: #e7c98a;
+  --color-border-danger: #e7a9a9;
 
   /* Layout */
   --border-radius-md: 8px;
@@ -31,14 +35,15 @@
   --border-radius-xl: 16px;
 
   /* Fonts */
-  --font-sans: var(--font-inter), sans-serif;
-  --font-serif: var(--font-milonga), serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 
   /* Ramps */
   --c-purple-50: #EEEDFE; --c-purple-600: #4c44cf; --c-purple-800: #26215C;
   --c-teal-50: #E1F5EE;   --c-teal-600: #0d9488;   --c-teal-800: #04342C;
   --c-coral-50: #FAECE7;  --c-coral-600: #ea580c;  --c-coral-800: #4A1B0C;
   --c-pink-50: #FBEAF0;   --c-pink-600: #db2777;   --c-pink-800: #4B1528;
+  --c-amber-50: #FAEEDA;  --c-amber-600: #b45309;  --c-amber-800: #412402;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -46,38 +51,178 @@
     --color-background-primary: #111111;
     --color-background-secondary: #1a1a1a;
     --color-background-tertiary: #0a0a0a;
+    --color-background-info: #26215C;
+    --color-background-success: #173404;
+    --color-background-warning: #412402;
+    --color-background-danger: #501313;
     --color-text-primary: #eeeeee;
     --color-text-secondary: #aaaaaa;
     --color-text-tertiary: #666666;
+    --color-text-info: #EEEDFE;
+    --color-text-success: #EAF3DE;
+    --color-text-warning: #FAEEDA;
+    --color-text-danger: #FCEBEB;
     --color-border-tertiary: rgba(255, 255, 255, 0.08);
     --color-border-secondary: rgba(255, 255, 255, 0.15);
-    
+    --color-border-primary: rgba(255, 255, 255, 0.25);
+    --color-border-info: #818cf8;
+    --color-border-success: #3f6212;
+    --color-border-warning: #92400e;
+    --color-border-danger: #991b1b;
+
     --c-purple-50: #26215C; --c-purple-600: #818cf8; --c-purple-800: #EEEDFE;
     --c-teal-50: #04342C;   --c-teal-600: #2dd4bf;   --c-teal-800: #E1F5EE;
     --c-coral-50: #4A1B0C;  --c-coral-600: #fb923c;  --c-coral-800: #FAECE7;
     --c-pink-50: #4B1528;   --c-pink-600: #f472b6;   --c-pink-800: #FBEAF0;
+    --c-amber-50: #412402;  --c-amber-600: #fbbf24;  --c-amber-800: #FAEEDA;
   }
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  border: 0 solid transparent; /* Reset complet des bordures */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: var(--color-background-tertiary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Base typography only. Tailwind text-* utilities (layer utilities) still win. */
+  h1 { font-size: 1.75rem; font-weight: 600; line-height: 1.25; }
+  h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
+  h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+
+  ::selection {
+    background: var(--c-purple-50);
+    color: var(--color-text-info);
+  }
 }
 
-body {
-  background-color: var(--color-background-tertiary);
+/* ---------------------------------------------------------------------------
+   Design bridge
+   Legacy feature modules still use the default Tailwind palette. These rules
+   are declared in the utilities layer (after Tailwind) so every module shares
+   the same surfaces, text scale, brand color and typography without having to
+   rewrite each page. Hover/focus variants keep a higher specificity and still
+   win. New code should use the --color-* variables directly.
+--------------------------------------------------------------------------- */
+@layer utilities {
+  /* Surfaces */
+  .bg-white { background-color: var(--color-background-primary); }
+  .bg-gray-50,
+  .bg-slate-50,
+  .bg-neutral-50,
+  .bg-zinc-50 { background-color: var(--color-background-tertiary); }
+  .bg-gray-100,
+  .bg-slate-100,
+  .bg-neutral-100,
+  .bg-zinc-100 { background-color: var(--color-background-secondary); }
+  .bg-gray-200,
+  .bg-slate-200,
+  .bg-neutral-200 { background-color: var(--color-border-tertiary); }
+  .bg-gray-900,
+  .bg-slate-900 { background-color: var(--color-text-primary); }
+
+  /* Brand accent */
+  .bg-blue-50,
+  .bg-indigo-50,
+  .bg-purple-50 { background-color: var(--c-purple-50); }
+  .bg-blue-100,
+  .bg-indigo-100,
+  .bg-purple-100 { background-color: color-mix(in srgb, var(--c-purple-600) 12%, transparent); }
+  .bg-blue-500,
+  .bg-indigo-500,
+  .bg-purple-500 { background-color: color-mix(in srgb, var(--c-purple-600) 85%, #ffffff); }
+  .bg-blue-600,
+  .bg-blue-700,
+  .bg-indigo-600,
+  .bg-purple-600,
+  .bg-purple-700 { background-color: var(--c-purple-600); }
+
+  /* Text */
+  .text-gray-900,
+  .text-gray-800,
+  .text-slate-900,
+  .text-slate-800,
+  .text-neutral-900 { color: var(--color-text-primary); }
+  .text-gray-700,
+  .text-gray-600,
+  .text-slate-700,
+  .text-slate-600 { color: var(--color-text-secondary); }
+  .text-gray-500,
+  .text-gray-400,
+  .text-slate-500,
+  .text-slate-400,
+  .text-gray-300 { color: var(--color-text-tertiary); }
+  .text-blue-500,
+  .text-blue-600,
+  .text-blue-700,
+  .text-blue-800,
+  .text-blue-900,
+  .text-indigo-600,
+  .text-purple-600,
+  .text-purple-800 { color: var(--c-purple-600); }
+
+  /* Borders */
+  .border-gray-100,
+  .border-gray-200,
+  .border-gray-300,
+  .border-slate-100,
+  .border-slate-200,
+  .border-slate-300 { border-color: var(--color-border-tertiary); }
+  .border-gray-400,
+  .border-slate-400 { border-color: var(--color-border-secondary); }
+  .border-blue-100,
+  .border-blue-200,
+  .border-blue-300,
+  .border-indigo-100,
+  .border-indigo-200 { border-color: color-mix(in srgb, var(--c-purple-600) 22%, transparent); }
+  .border-blue-500,
+  .border-blue-600,
+  .border-indigo-500,
+  .border-indigo-600,
+  .border-purple-500,
+  .border-purple-600 { border-color: var(--c-purple-600); }
+
+  /* Typography */
+  .font-inter,
+  .font-oxanium,
+  .font-nunito,
+  .font-jost,
+  .font-cabin,
+  .font-comfortaa,
+  .font-roboto,
+  .font-ubuntu { font-family: var(--font-sans); }
+
+  /* Inputs */
+  .module-page input,
+  .module-page textarea,
+  .module-page select {
+    background-color: var(--color-background-primary);
+    color: var(--color-text-primary);
+  }
+  .module-page input:focus,
+  .module-page textarea:focus,
+  .module-page select:focus {
+    border-color: var(--color-border-info);
+    outline: none;
+  }
+}
+
+/* Shared surface used by older feature modules while they are progressively
+   migrated to the EventFlow design tokens. */
+.module-page {
+  background: var(--color-background-tertiary);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
-  font-weight: 400;
-  line-height: 1.7;
-  -webkit-font-smoothing: antialiased;
 }
-
-h1 { font-size: 22px; font-weight: 500; line-height: 1.2; }
-h2 { font-size: 18px; font-weight: 500; }
-h3 { font-size: 16px; font-weight: 500; }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }

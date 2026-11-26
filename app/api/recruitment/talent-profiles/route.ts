@@ -103,6 +103,7 @@ export async function GET(request: NextRequest) {
         include: {
           experiences: true,
           education: true,
+          individualProfile: true,
         },
       },
       staffRoles: true,

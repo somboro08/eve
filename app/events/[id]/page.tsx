@@ -448,7 +448,7 @@ export default function EventDetailsPage() {
               <ArrowLeft size={20} />
             </button>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 500, color: "var(--color-text-secondary)" }} className="hidden sm:flex">
-              <Link href="/events" style={{ textDecoration: "none", color: "var(--color-text-secondary)" }}>Événements</Link>
+              <Link href="/dashboard" style={{ textDecoration: "none", color: "var(--color-text-secondary)" }}>Tableau de bord</Link>
               <ChevronRight size={14} color="var(--color-text-tertiary)" />
               <span style={{ color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 200 }}>{event.name}</span>
             </div>
@@ -593,16 +593,21 @@ export default function EventDetailsPage() {
               <h4 style={{ fontSize: 12, fontWeight: 500, color: "var(--color-text-tertiary)", marginBottom: "1.5rem" }}>Organisateur</h4>
               <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1.5rem" }}>
                 <div style={{ width: 64, height: 64, borderRadius: "var(--border-radius-md)", overflow: "hidden", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", position: "relative" }}>
-                  <Image src={event.organizer.image || "/default-avatar.png"} alt={event.organizer.name} fill style={{ objectFit: "cover" }} />
+                  <Image src={event.organizer.image || "/default-avatar.png"} alt={event.organizer.name} fill sizes="64px" style={{ objectFit: "cover" }} />
                 </div>
                 <div>
                   <div style={{ fontSize: 16, fontWeight: 500, color: "var(--color-text-primary)", marginBottom: 4 }}>{event.organizer.name}</div>
                   <div style={{ fontSize: 14, color: "var(--color-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 160 }}>{event.organizer.email}</div>
                 </div>
               </div>
-              <button style={{ width: "100%", padding: 12, background: "var(--c-purple-600)", color: "#ffffff", borderRadius: "var(--border-radius-md)", fontSize: 14, fontWeight: 500, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 12 }}>
+              <a
+                href={`mailto:${event.organizer.email}?subject=${encodeURIComponent(
+                  `Question à propos de l'événement ${event.name}`
+                )}`}
+                style={{ width: "100%", padding: 12, background: "var(--c-purple-600)", color: "#ffffff", borderRadius: "var(--border-radius-md)", fontSize: 14, fontWeight: 500, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, textDecoration: "none" }}
+              >
                 <MessageSquare size={18} /> Contacter l'hôte
-              </button>
+              </a>
             </div>
 
             {/* Analytics */}

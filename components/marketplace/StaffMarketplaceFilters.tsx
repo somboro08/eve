@@ -53,7 +53,7 @@ export default function StaffMarketplaceFilters({ popularSkills }: StaffMarketpl
     if (minExperience) params.set('minExperience', minExperience); else params.delete('minExperience');
     if (maxRate) params.set('maxRate', maxRate); else params.delete('maxRate');
     if (selectedSkills.length > 0) params.set('skills', selectedSkills.join(',')); else params.delete('skills');
-    params.set('available', available.toString());
+    params.set('available', availableOnly.toString());
     params.delete('page'); // Reset to first page
 
     router.push(`/recruitment/marketplace?${params.toString()}`);

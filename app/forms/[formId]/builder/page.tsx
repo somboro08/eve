@@ -351,6 +351,7 @@ export default function GenericFormBuilderPage() {
                     form={form} 
                     onUpdateIntro={handleUpdateIntro} 
                     onUpdateTheme={handleUpdateTheme} 
+                    onUpdateStyle={handleStyleChange}
                   />
                 ) : (
                   <FormCanvas

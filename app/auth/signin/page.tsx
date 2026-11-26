@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Github, Mail, Lock, Shield, Zap, Chrome, AlertCircle } from 'lucide-react';
 
-export default function SigninPage() {
+function SigninContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -221,5 +221,19 @@ export default function SigninPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SigninPage() {
+  return (
+    <Suspense
+      fallback={
+        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-background-tertiary)', color: 'var(--color-text-secondary)' }}>
+          Chargement...
+        </div>
+      }
+    >
+      <SigninContent />
+    </Suspense>
   );
 }

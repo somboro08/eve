@@ -90,7 +90,7 @@ export default async function RequestsManagementPage({ params, searchParams }: P
   ]);
 
   // Récupérer les détails des cibles
-  const requestsWithDetails = await Promise.all(
+  const requestsWithDetails = (await Promise.all(
     requests.map(async (request) => {
       let targetDetails = null;
 
@@ -133,7 +133,7 @@ export default async function RequestsManagementPage({ params, searchParams }: P
         targetDetails,
       };
     })
-  );
+  )) as import('@/app/types').RecruitmentRequestWithDetails[];
 
   // Statistiques
   const stats = await prisma.$queryRaw<Array<{ status: string; type: string; count: number }>>`

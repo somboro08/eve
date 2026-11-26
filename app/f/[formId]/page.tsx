@@ -1,13 +1,14 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { FormConfig, FormField } from "@/app/formbuilder/types/form-types";
+import { evaluateFieldLogic } from "@/app/formbuilder/utils/logic";
 import { Loader2, CheckCircle, ChevronLeft, ChevronRight, Zap, Sparkles, CheckCircle2, CircleDot, CheckSquare, ChevronDown, Rocket } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Styles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const inputBaseStyle = (theme: string, style: any): React.CSSProperties => ({
   width: '100%',
@@ -23,7 +24,7 @@ const inputBaseStyle = (theme: string, style: any): React.CSSProperties => ({
   boxShadow: theme === 'neo' ? `4px 4px 0px ${style.primaryColor}20` : 'none',
 });
 
-// ─── Field Renderer ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Field Renderer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const RenderFormField = ({ field, value, onChange, theme, style }: { field: FormField, value: any, onChange: (fieldId: string, value: any) => void, theme: string, style: any }) => {
   const baseStyle = inputBaseStyle(theme, style);
@@ -62,7 +63,7 @@ const RenderFormField = ({ field, value, onChange, theme, style }: { field: Form
               style={{ ...baseStyle, appearance: 'none', paddingRight: '40px' }} 
               required={field.required}
             >
-              <option value="">{field.placeholder || 'Sélectionnez une option'}</option>
+              <option value="">{field.placeholder || 'SÃ©lectionnez une option'}</option>
               {field.options?.map((opt, i) => <option key={i} value={opt.value}>{opt.label}</option>)}
             </select>
             <div style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--color-text-tertiary)' }}>
@@ -152,7 +153,7 @@ const RenderFormField = ({ field, value, onChange, theme, style }: { field: Form
   );
 };
 
-// ─── Themes Configuration ──────────────────────────────────────────────────────
+// â”€â”€â”€ Themes Configuration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const getThemeStyles = (theme: string, configStyle: any) => {
   switch (theme) {
@@ -189,7 +190,7 @@ const getThemeStyles = (theme: string, configStyle: any) => {
   }
 };
 
-// ─── Main Public Form ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Main Public Form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export default function PublicFormPage() {
   const { formId } = useParams();
@@ -224,33 +225,31 @@ export default function PublicFormPage() {
   }, [formId]);
 
   // Logic Engine
-  const shouldShowField = (field: FormField): boolean => {
-    if (!field.logic?.enabled || !field.logic.rules.length) return true;
-    const { rules, strategy, action } = field.logic;
-    const results = rules.map(rule => {
-      const targetValue = formData[rule.fieldId];
-      if (targetValue === undefined || targetValue === null) return false;
-      switch (rule.operator) {
-        case 'equals': return String(targetValue) === String(rule.value);
-        case 'notEquals': return String(targetValue) !== String(rule.value);
-        case 'contains': return String(targetValue).toLowerCase().includes(String(rule.value).toLowerCase());
-        default: return true;
-      }
-    });
-    const isMatch = strategy === 'any' ? results.some(r => r) : results.every(r => r);
-    return action === 'show' ? isMatch : !isMatch;
-  };
+  const shouldShowField = (field: FormField): boolean => evaluateFieldLogic(field, formData);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const totalSections = formConfig?.sections.length ?? 0;
+    if (totalSections > 0 && currentStep < totalSections - 1) {
+      setCurrentStep(Math.max(0, currentStep + 1));
+      return;
+    }
     setSubmissionStatus('submitting');
     try {
+      // Only submit answers for fields that are currently visible.
+      const answers: Record<string, any> = { respondentEmail: userEmail };
+      formConfig?.sections.forEach((section) => {
+        section.fields.forEach((field) => {
+          if (evaluateFieldLogic(field, formData)) {
+            answers[field.id] = formData[field.id];
+          }
+        });
+      });
+
       const response = await fetch(`/api/forms/${formId}/responses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          answers: { ...formData, respondentEmail: userEmail }
-        }),
+        body: JSON.stringify({ answers }),
       });
       if (response.ok) setSubmissionStatus('success');
       else setSubmissionStatus('error');
@@ -266,7 +265,11 @@ export default function PublicFormPage() {
   );
 
   const themeStyles = getThemeStyles(formConfig.theme, formConfig.style);
-  const visibleFields = formConfig.sections[0]?.fields.filter(field => shouldShowField(field)) || [];
+  const sections = formConfig.sections ?? [];
+  const safeStep = Math.min(Math.max(currentStep, 0), Math.max(0, sections.length - 1));
+  const currentSection = sections[safeStep];
+  const isLastStep = safeStep >= sections.length - 1;
+  const visibleFields = currentSection?.fields.filter(field => shouldShowField(field)) ?? [];
 
   if (submissionStatus === 'success') return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', background: themeStyles.bg, fontFamily: formConfig.style.fontFamily }}>
@@ -275,13 +278,13 @@ export default function PublicFormPage() {
         <h1 style={{ fontSize: '28px', fontWeight: 800, color: formConfig.style.textColor, marginBottom: '1rem', textTransform: formConfig.theme === 'cyber' ? 'uppercase' : 'none' }}>Success!</h1>
         <p style={{ color: 'var(--color-text-secondary)', marginBottom: '3rem', fontSize: '16px' }}>{formConfig.thankYouMessage}</p>
         <button onClick={() => window.location.reload()} style={{ fontSize: '14px', fontWeight: 700, color: formConfig.style.primaryColor, background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>
-          Envoyer une autre réponse
+          Envoyer une autre rÃ©ponse
         </button>
       </div>
     </div>
   );
 
-  // ─── Introduction Screen ───────────────────────────────────────────────────
+  // â”€â”€â”€ Introduction Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (currentStep === -1 && formConfig.intro?.show) {
     return (
       <div style={{ minHeight: '100vh', padding: '4rem 1rem', background: themeStyles.bg, color: formConfig.style.textColor, fontFamily: formConfig.style.fontFamily, display: 'flex', alignItems: 'center' }}>
@@ -296,7 +299,7 @@ export default function PublicFormPage() {
                 width: '100%', 
                 display: 'grid', 
                 gridTemplateColumns: formConfig.intro.images.length === 1 ? '1fr' : 'repeat(auto-fit, minmax(250px, 1fr))',
-                autoRows: '300px',
+                 gridAutoRows: '300px',
                 gap: '2px',
                 background: 'var(--color-border-tertiary)' 
               }}>
@@ -308,7 +311,7 @@ export default function PublicFormPage() {
               </div>
             )}
             <div style={{ padding: '4rem' }}>
-              <h1 style={{ fontSize: '42px', fontWeight: 900, marginBottom: '1.5rem', tracking: '-0.04em', lineHeight: '1.1', textTransform: formConfig.theme === 'cyber' ? 'uppercase' : 'none' }} dangerouslySetInnerHTML={{ __html: formConfig.intro.title }} />
+               <h1 style={{ fontSize: '42px', fontWeight: 900, marginBottom: '1.5rem', letterSpacing: '-0.04em', lineHeight: '1.1', textTransform: formConfig.theme === 'cyber' ? 'uppercase' : 'none' }} dangerouslySetInnerHTML={{ __html: formConfig.intro.title }} />
               <div style={{ fontSize: '18px', color: 'var(--color-text-secondary)', lineHeight: '1.7', marginBottom: '3rem' }} dangerouslySetInnerHTML={{ __html: formConfig.intro.description }} />
               
               {formConfig.intro.content && (
@@ -341,18 +344,36 @@ export default function PublicFormPage() {
     );
   }
 
-  // ─── Form Screen ───────────────────────────────────────────────────────────
+  // â”€â”€â”€ Form Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
     <div style={{ minHeight: '100vh', padding: '4rem 1rem', background: themeStyles.bg, color: formConfig.style.textColor, fontFamily: formConfig.style.fontFamily }}>
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
         <div style={themeStyles.card}>
           <div style={{ padding: '3rem', borderBottom: `0.5px solid ${formConfig.style.borderColor}` }}>
-            <h1 style={{ fontSize: '32px', fontWeight: 900, margin: 0, tracking: '-0.04em', textTransform: formConfig.theme === 'cyber' ? 'uppercase' : 'none' }}>
+            {sections.length > 1 && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', marginBottom: '1rem', borderRadius: '999px', border: `0.5px solid ${formConfig.style.borderColor}`, fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-secondary)' }}>
+                Étape {safeStep + 1} sur {sections.length}
+              </div>
+            )}
+             <h1 style={{ fontSize: '32px', fontWeight: 900, margin: 0, letterSpacing: '-0.04em', textTransform: formConfig.theme === 'cyber' ? 'uppercase' : 'none' }}>
               {formConfig.title}
             </h1>
-            <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginTop: '12px', lineHeight: '1.6' }}>
-              Veuillez remplir les informations ci-dessous pour valider votre inscription.
-            </p>
+            {sections.length > 1 && currentSection ? (
+              <>
+                <h2 style={{ fontSize: '18px', fontWeight: 700, margin: '16px 0 0 0' }}>
+                  {currentSection.title}
+                </h2>
+                {currentSection.description && (
+                  <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: '1.6' }}>
+                    {currentSection.description}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginTop: '12px', lineHeight: '1.6' }}>
+                Veuillez remplir les informations ci-dessous pour valider votre inscription.
+              </p>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} style={{ padding: '3rem', display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
@@ -390,23 +411,70 @@ export default function PublicFormPage() {
               ))}
             </AnimatePresence>
 
-            <div style={{ marginTop: '1rem', paddingTop: '2rem', borderTop: `0.5px solid ${formConfig.style.borderColor}` }}>
-              <button 
-                type="submit" 
-                disabled={submissionStatus === 'submitting'}
-                style={{ 
-                  ...themeStyles.button,
-                  width: '100%', padding: '16px', 
-                  background: formConfig.style.primaryColor, 
-                  color: '#ffffff', fontSize: '14px', fontWeight: 800,
-                  border: 'none', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
-                  transition: 'all 0.2s', opacity: submissionStatus === 'submitting' ? 0.7 : 1
-                }}
-              >
-                {submissionStatus === 'submitting' ? <Loader2 className="animate-spin" size={18} /> : <Rocket size={18} />}
-                {submissionStatus === 'submitting' ? 'ENVOI EN COURS...' : 'SOUMETTRE L\'INSCRIPTION'}
-              </button>
+            <div style={{ marginTop: '1rem', paddingTop: '2rem', borderTop: `0.5px solid ${formConfig.style.borderColor}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              {safeStep > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(safeStep - 1)}
+                  style={{
+                    ...themeStyles.button,
+                    padding: '14px 22px',
+                    background: 'transparent',
+                    color: formConfig.style.textColor,
+                    border: `0.5px solid ${formConfig.style.borderColor}`,
+                    fontSize: '14px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <ChevronLeft size={16} /> Précédent
+                </button>
+              ) : (
+                <span />
+              )}
+
+              {isLastStep ? (
+                <button 
+                  type="submit" 
+                  disabled={submissionStatus === 'submitting'}
+                  style={{ 
+                    ...themeStyles.button,
+                    padding: '16px 28px', 
+                    background: formConfig.style.primaryColor, 
+                    color: '#ffffff', fontSize: '14px', fontWeight: 800,
+                    border: 'none', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
+                    transition: 'all 0.2s', opacity: submissionStatus === 'submitting' ? 0.7 : 1
+                  }}
+                >
+                  {submissionStatus === 'submitting' ? <Loader2 className="animate-spin" size={18} /> : <Rocket size={18} />}
+                  {submissionStatus === 'submitting' ? 'ENVOI EN COURS...' : 'SOUMETTRE L\'INSCRIPTION'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(safeStep + 1)}
+                  style={{
+                    ...themeStyles.button,
+                    padding: '16px 28px',
+                    background: formConfig.style.primaryColor,
+                    color: '#ffffff',
+                    fontSize: '14px',
+                    fontWeight: 800,
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '10px',
+                  }}
+                >
+                  Continuer <ChevronRight size={18} />
+                </button>
+              )}
             </div>
           </form>
         </div>
@@ -414,10 +482,11 @@ export default function PublicFormPage() {
         <div style={{ marginTop: '3rem', textAlign: 'center', opacity: 0.6 }}>
           <p style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
             <Sparkles size={12} style={{ display: 'inline', marginRight: '8px' }} />
-            Propulsé par EventFlow Pro
+            PropulsÃ© par EventFlow Pro
           </p>
         </div>
       </div>
     </div>
   );
 }
+

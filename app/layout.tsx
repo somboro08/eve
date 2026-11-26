@@ -1,9 +1,8 @@
 import AppSessionProvider from "./components/SessionProvider";
 import type { Metadata } from "next";
-import { fontVariables } from "@/lib/fonts";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import Header from "./components/Header";
-import { NeonBackground } from "../components/layout/NeonBackground"; // Import NeonBackground
 
 export const metadata: Metadata = {
   title: "EventFlow Pro",
@@ -17,10 +16,23 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <body className={fontVariables}>
+      <body>
         <AppSessionProvider>
           <Header />
           {children}
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 4000,
+              style: {
+                background: "var(--color-background-primary)",
+                color: "var(--color-text-primary)",
+                border: "0.5px solid var(--color-border-tertiary)",
+                borderRadius: "10px",
+                fontSize: "14px",
+              },
+            }}
+          />
         </AppSessionProvider>
       </body>
     </html>

@@ -1,7 +1,7 @@
 "use client";
 
 import NextLink from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { 
@@ -17,7 +17,8 @@ import {
   CreditCard, 
   BarChart3,
   Bell,
-  Sparkles
+  Sparkles,
+  MessageSquare
 } from "lucide-react";
 import AuthButtons from "./AuthButtons";
 
@@ -27,8 +28,14 @@ const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveCategory] = useState<string | null>(null);
 
+  // Close the mobile panel whenever the route changes.
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setActiveCategory(null);
+  }, [pathname]);
+
   const services = [
-    { name: "Gestion d'événements", href: "/events", icon: Globe, desc: "Logistique et planification complète" },
+    { name: "Gestion d'événements", href: "/dashboard", icon: Globe, desc: "Logistique et planification complète" },
     { name: "Marketplace talents", href: "/recruitment/marketplace", icon: Users, desc: "Recrutez pour vos événements" },
     { name: "Mon espace pro", href: "/recruitment/profile", icon: Star, desc: "Gérez votre visibilité marketplace" },
     { name: "Créateur de formulaires", href: "/formbuilder", icon: FileText, desc: "Logique avancée et glisser-déposer" },
@@ -38,7 +45,7 @@ const Header = () => {
     { name: "Gestion de programmes", href: "/programs", icon: Trophy, desc: "Concours et appels à projets" },
     { name: "Campagnes de recrutement", href: "/recruitment/campaigns", icon: ShieldCheck, desc: "Tests et sélection automatisée" },
     { name: "Paiements & billetterie", href: "/payements/shared", icon: CreditCard, desc: "Facturation et ventes en ligne" },
-    { name: "Tableaux de bord", href: "/programs", icon: BarChart3, desc: "Rapports et métriques en temps réel" },
+    { name: "Tableaux de bord", href: "/dashboard", icon: BarChart3, desc: "Rapports et métriques en temps réel" },
   ];
 
   const NavItem = ({ item }: { item: any }) => (
@@ -74,6 +81,7 @@ const Header = () => {
   );
 
   return (
+    <>
     <header style={{ 
       position: 'sticky', 
       top: 0, 
@@ -84,7 +92,7 @@ const Header = () => {
       display: 'flex',
       alignItems: 'center'
     }}>
-      <div style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', padding: '0 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="w-full max-w-[1200px] mx-auto px-3 sm:px-6 flex items-center justify-between" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         
         <div style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
           <NextLink href="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}>
@@ -98,12 +106,12 @@ const Header = () => {
             }}>
               <Sparkles size={18} color="#ffffff" />
             </div>
-            <span style={{ fontSize: '18px', fontWeight: 500, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
+            <span style={{ fontSize: '17px', fontWeight: 500, color: 'var(--color-text-primary)', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
               Eventflow <span style={{ color: 'var(--color-text-info)' }}>pro</span>
             </span>
           </NextLink>
           
-          <nav style={{ display: 'flex', alignItems: 'center', gap: '8px' }} className="hidden lg:flex">
+          <nav style={{ alignItems: 'center', gap: '8px' }} className="hidden lg:flex">
             <div 
               style={{ position: 'relative' }}
               onMouseEnter={() => setActiveCategory('services')}
@@ -221,23 +229,137 @@ const Header = () => {
             </NextLink>
           )}
           <AuthButtons />
+          <button
+            style={{
+              padding: '8px',
+              background: 'var(--c-purple-600)',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: 'var(--border-radius-md)',
+              fontSize: '12px',
+              fontWeight: 500,
+              cursor: 'pointer'
+            }}
+            aria-label="Essayer EVE AI"
+          >
+            <MessageSquare className="w-3 h-3" /> IA
+          </button>
           <button 
             style={{ 
-              display: 'none', 
               padding: '8px', 
               background: 'transparent', 
               border: 'none', 
               color: 'var(--color-text-secondary)',
               cursor: 'pointer'
             }}
-            className="lg:hidden"
+            className="ml-2 inline-flex lg:hidden"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label={isMobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-expanded={isMobileMenuOpen}
           >
             {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
     </header>
+
+    {isMobileMenuOpen && (
+      <div
+        className="lg:hidden"
+        style={{
+          position: 'fixed',
+          top: '64px',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          overflowY: 'auto',
+          background: 'var(--color-background-primary)',
+          borderTop: '0.5px solid var(--color-border-tertiary)',
+          padding: '1rem 1.5rem 2rem',
+          zIndex: 40,
+        }}
+      >
+        <div style={{ marginBottom: '1.25rem' }}>
+          <p style={{ margin: '0 0 8px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-text-tertiary)' }}>
+            Services
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            {services.map((item) => (
+              <NextLink
+                key={item.name}
+                href={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 8px',
+                  borderRadius: 'var(--border-radius-md)',
+                  textDecoration: 'none',
+                }}
+              >
+                <div style={{ padding: '6px', background: 'var(--color-background-secondary)', borderRadius: '6px', display: 'flex' }}>
+                  <item.icon size={16} strokeWidth={1.5} color="var(--color-text-secondary)" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{item.name}</div>
+                  <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', margin: '2px 0 0' }}>{item.desc}</p>
+                </div>
+              </NextLink>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ marginBottom: '1.25rem' }}>
+          <p style={{ margin: '0 0 8px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-text-tertiary)' }}>
+            Solutions
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            {solutions.map((item) => (
+              <NextLink
+                key={item.name}
+                href={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 8px',
+                  borderRadius: 'var(--border-radius-md)',
+                  textDecoration: 'none',
+                }}
+              >
+                <div style={{ padding: '6px', background: 'var(--color-background-secondary)', borderRadius: '6px', display: 'flex' }}>
+                  <item.icon size={16} strokeWidth={1.5} color="var(--color-text-secondary)" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{item.name}</div>
+                  <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', margin: '2px 0 0' }}>{item.desc}</p>
+                </div>
+              </NextLink>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', paddingTop: '0.75rem', borderTop: '0.5px solid var(--color-border-tertiary)' }}>
+          <NextLink
+            href="/pricing"
+            onClick={() => setIsMobileMenuOpen(false)}
+            style={{ flex: 1, textAlign: 'center', padding: '10px 12px', fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', background: 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
+          >
+            Tarifs
+          </NextLink>
+          <NextLink
+            href="/docs"
+            onClick={() => setIsMobileMenuOpen(false)}
+            style={{ flex: 1, textAlign: 'center', padding: '10px 12px', fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', background: 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
+          >
+            Docs
+          </NextLink>
+        </div>
+      </div>
+    )}
+    </>
   );
 };
 

@@ -54,7 +54,7 @@ export default async function EventSponsorsPage({ params }: PageProps) {
           </p>
           <div className="mt-4">
             <Link
-              href={`/events/${eventId}/recruitment/sponsors/search`}
+              href="/recruitment/marketplace?tab=sponsors"
               className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
               Rechercher des sponsors

@@ -22,11 +22,14 @@ export default function StaffFilters({
   const router = useRouter();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
+  const filterValue = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] ?? '' : value ?? '';
+
   // États pour les filtres
-  const [searchQuery, setSearchQuery] = useState(currentFilters.q || '');
-  const [selectedRole, setSelectedRole] = useState(currentFilters.role || '');
-  const [minExperience, setMinExperience] = useState(currentFilters.minExperience || '');
-  const [maxRate, setMaxRate] = useState(currentFilters.maxRate || '');
+  const [searchQuery, setSearchQuery] = useState(filterValue(currentFilters.q));
+  const [selectedRole, setSelectedRole] = useState(filterValue(currentFilters.role));
+  const [minExperience, setMinExperience] = useState(filterValue(currentFilters.minExperience));
+  const [maxRate, setMaxRate] = useState(filterValue(currentFilters.maxRate));
   const [selectedSkills, setSelectedSkills] = useState<string[]>(
     currentFilters.skills ? (currentFilters.skills as string).split(',') : []
   );

@@ -26,7 +26,8 @@ import {
   Shield,
   ExternalLink,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Rocket
 } from "lucide-react";
 
 export default function PublicEventPage() {
@@ -133,7 +134,7 @@ export default function PublicEventPage() {
 
       {/* Hero Section */}
       <header style={{ background: 'var(--color-background-primary)', paddingTop: '4rem', paddingBottom: '3rem', paddingLeft: '1.5rem', paddingRight: '1.5rem', borderBottom: '0.5px solid var(--color-border-tertiary)' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '3rem', alignItems: 'center' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '3rem', alignItems: 'center' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', padding: '6px 12px', background: 'var(--c-teal-50)', border: '0.5px solid var(--c-teal-600)', borderRadius: 'var(--border-radius-md)', fontSize: '12px', fontWeight: 500, color: 'var(--c-teal-600)' }}>
               <Terminal size={14} />
@@ -191,6 +192,7 @@ export default function PublicEventPage() {
                   src={event.imageUrl} 
                   alt={event.name} 
                   fill 
+                  sizes="(max-width: 1024px) 100vw, 50vw"
                   style={{ objectFit: 'cover' }} 
                   priority
                 />
@@ -245,7 +247,7 @@ export default function PublicEventPage() {
             <InfoCard title="Commandant" icon={Shield} accent="orange">
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '1rem' }}>
                 <div style={{ width: '96px', height: '96px', borderRadius: 'var(--border-radius-lg)', overflow: 'hidden', border: '0.5px solid var(--color-border-tertiary)', background: 'var(--color-background-secondary)', position: 'relative' }}>
-                  <Image src={event.organizer?.image || "/default-avatar.png"} alt={event.organizer?.name} fill style={{ objectFit: 'cover' }} />
+                  <Image src={event.organizer?.image || "/default-avatar.png"} alt={event.organizer?.name} fill sizes="96px" style={{ objectFit: 'cover' }} />
                 </div>
                 <div>
                   <h5 style={{ fontSize: '18px', fontWeight: 500, color: 'var(--color-text-primary)', margin: 0 }}>{event.organizer?.name}</h5>

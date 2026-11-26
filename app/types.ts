@@ -1,35 +1,32 @@
-import { Staff, Sponsor, Provider, Event, User, RecruitmentRequest } from '@prisma/client';
+import { Staff, Sponsor, Provider, Event as PrismaEvent, User, RecruitmentRequest } from '@prisma/client';
 
-export type EventStatus = 'upcoming' | 'ongoing' | 'completed';
 export interface StaffWithDetails extends Staff {
-  event?: Event & {
-    organizer: User;
-  };
-  recruitmentRequests?: RecruitmentRequest[];
+  event?: any;
+  recruitmentRequests?: any[];
+  user?: { email: string | null } | null;
 }
 
 export interface SponsorWithDetails extends Sponsor {
-  event?: Event & {
-    organizer: User;
-  };
-  recruitmentRequests?: RecruitmentRequest[];
+  event?: any;
+  recruitmentRequests?: any[];
+  user?: { email: string | null } | null;
 }
 
 export interface ProviderWithDetails extends Provider {
-  event?: Event & {
-    organizer: User;
-  };
-  recruitmentRequests?: RecruitmentRequest[];
+  event?: any;
+  recruitmentRequests?: any[];
+  user?: { email: string | null } | null;
 }
 
-export interface RecruitmentRequestWithDetails extends RecruitmentRequest {
+export interface RecruitmentRequestWithDetails extends Omit<RecruitmentRequest, 'status'> {
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   sender: {
-    name: string;
-    email: string;
+    name: string | null;
+    email: string | null;
     avatar?: string | null;
   };
   targetDetails: any; // This will hold the specific details of Staff, Sponsor, or Provider
-  event?: Event;
+  event?: PrismaEvent;
 }
 export type EventStatus = 'upcoming' | 'ongoing' | 'completed';
 

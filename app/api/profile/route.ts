@@ -29,8 +29,8 @@ export async function GET(request: Request) {
         githubUrl: true,
         websiteUrl: true,
         image: true,
-        individualProfile: user.role === UserRole.INDIVIDUAL ? true : false,
-        organizationProfile: user.role === UserRole.ORGANIZATION ? true : false,
+        individualProfile: true,
+        organizationProfile: true,
       },
     });
 

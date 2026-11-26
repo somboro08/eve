@@ -61,13 +61,43 @@ export default function TransactionHistory({
     pending: transactions.filter(t => t.status === 'pending').length,
   };
 
+  const currency = transactions[0]?.currency || 'XOF';
+
+  const exportCsv = () => {
+    const rows = [
+      ['Date', 'Description', 'Référence', 'Montant', 'Devise', 'Statut'],
+      ...filteredTransactions.map((transaction) => [
+        new Date(transaction.transactionDate).toLocaleDateString('fr-FR'),
+        transaction.description,
+        transaction.reference,
+        String(transaction.amount),
+        transaction.currency,
+        transaction.status,
+      ]),
+    ];
+    const csv = rows
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
       <div className="p-6 border-b border-gray-200">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-          <button className="flex items-center text-blue-600 hover:text-blue-800">
+          <button
+            onClick={exportCsv}
+            disabled={filteredTransactions.length === 0}
+            className="flex items-center text-blue-600 hover:text-blue-800 disabled:opacity-50"
+          >
             <Download className="w-5 h-5 mr-2" />
             Exporter
           </button>
@@ -75,17 +105,17 @@ export default function TransactionHistory({
 
         {/* Stats */}
         {showStats && (
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-green-50 p-3 rounded-lg">
               <div className="text-sm text-green-600">Total collecté</div>
               <div className="text-xl font-bold text-gray-900">
-                {stats.total.toLocaleString()} FCFA
+                {stats.total.toLocaleString()} {currency}
               </div>
             </div>
             <div className="bg-blue-50 p-3 rounded-lg">
               <div className="text-sm text-blue-600">Réussis</div>
               <div className="text-xl font-bold text-gray-900">
-                {stats.completed.toLocaleString()} FCFA
+                {stats.completed.toLocaleString()} {currency}
               </div>
             </div>
             <div className="bg-red-50 p-3 rounded-lg">

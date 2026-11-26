@@ -48,6 +48,20 @@ interface FormResponse {
   answers: Record<string, any>;
 }
 
+function getStatusStyle(status: string): React.CSSProperties {
+  if (status === 'published') {
+    return { background: 'var(--color-background-success)', color: 'var(--color-text-success)' };
+  }
+  if (status === 'archived') {
+    return { background: 'var(--color-background-tertiary)', color: 'var(--color-text-tertiary)' };
+  }
+  return { background: 'var(--color-background-warning)', color: 'var(--color-text-warning)' };
+}
+
+function getStatusLabel(status: string) {
+  return status === 'published' ? 'Publié' : status === 'archived' ? 'Archivé' : 'Brouillon';
+}
+
 export default function FormDashboardPage() {
   const params = useParams();
   const router = useRouter();
@@ -304,7 +318,7 @@ export default function FormDashboardPage() {
 
         {/* Graphiques */}
         {responses.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
             {/* Évolution des réponses */}
             <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
               <h3 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Évolution des réponses</h3>

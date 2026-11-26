@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
@@ -16,7 +16,6 @@ import {
   Zap,
   Filter,
   Check,
-  MoreVertical,
   Settings,
   Circle,
   Archive,
@@ -27,7 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface Notification {
   id: string;
@@ -39,7 +38,7 @@ interface Notification {
   metadata?: any;
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   INVITATION: { icon: ShieldCheck, color: "var(--c-purple-600)", bg: "var(--c-purple-50)" },
@@ -50,7 +49,7 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   DEFAULT:    { icon: Bell,        color: "var(--color-text-secondary)", bg: "var(--color-background-secondary)" }
 };
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
+// â”€â”€â”€ Main Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export default function NotificationsPage() {
   const { data: session, status } = useSession();
@@ -115,6 +114,20 @@ export default function NotificationsPage() {
     }
   };
 
+  const handleDecline = async (notifId: string) => {
+    setProcessing(notifId);
+    try {
+      const res = await fetch(`/api/notifications/${notifId}/decline`, { method: 'POST' });
+      if (res.ok) {
+        fetchNotifications();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setProcessing(null);
+    }
+  };
+
   const filteredNotifs = notifications.filter(n => {
     if (filter === "UNREAD") return !n.read;
     if (filter === "INVITATIONS") return n.type === "INVITATION";
@@ -131,7 +144,7 @@ export default function NotificationsPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-background-tertiary)', color: 'var(--color-text-primary)', fontFamily: 'inherit' }}>
       
-      {/* ── Header ────────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <header style={{ 
         position: 'sticky', top: 0, zIndex: 100, 
         background: 'var(--color-background-primary)', 
@@ -148,7 +161,7 @@ export default function NotificationsPage() {
             <ArrowLeft size={18} strokeWidth={2.5} />
           </button>
           <div>
-            <h1 style={{ fontSize: '20px', fontWeight: 900, textTransform: 'uppercase', tracking: '-0.02em', margin: 0 }}>Centre de Notifications</h1>
+            <h1 style={{ fontSize: '20px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '-0.02em', margin: 0 }}>Centre de Notifications</h1>
             <p style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.15em', marginTop: '2px' }}>
               Flux de données en temps réel // Protocol v2.0
             </p>
@@ -165,10 +178,14 @@ export default function NotificationsPage() {
           }}>
             <Check size={14} strokeWidth={3} /> Tout marquer comme lu
           </button>
-          <button style={{ 
-            background: 'var(--color-background-secondary)', border: 'none', 
-            borderRadius: '10px', padding: '10px', cursor: 'pointer', color: 'var(--color-text-tertiary)'
-          }}>
+          <button
+            onClick={() => router.push('/profile')}
+            title="Préférences de notification"
+            style={{ 
+              background: 'var(--color-background-secondary)', border: 'none', 
+              borderRadius: '10px', padding: '10px', cursor: 'pointer', color: 'var(--color-text-tertiary)'
+            }}
+          >
             <Settings size={18} strokeWidth={2} />
           </button>
         </div>
@@ -176,7 +193,7 @@ export default function NotificationsPage() {
 
       <main style={{ maxWidth: '900px', margin: '0 auto', padding: '3rem 2rem' }}>
         
-        {/* ── Tabs ──────────────────────────────────────────────────────────── */}
+        {/* â”€â”€ Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div style={{ 
           display: 'flex', gap: '8px', marginBottom: '3rem', 
           background: 'var(--color-background-secondary)', padding: '6px', 
@@ -213,7 +230,7 @@ export default function NotificationsPage() {
           ))}
         </div>
 
-        {/* ── List ─────────────────────────────────────────────────────────── */}
+        {/* â”€â”€ List â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {filteredNotifs.length === 0 ? (
             <div style={{ 
@@ -229,7 +246,7 @@ export default function NotificationsPage() {
               }}>
                 <Bell size={32} strokeWidth={1.5} />
               </div>
-              <h3 style={{ fontSize: '18px', fontWeight: 900, textTransform: 'uppercase', tracking: '-0.02em', marginBottom: '8px' }}>Rien à signaler</h3>
+              <h3 style={{ fontSize: '18px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '-0.02em', marginBottom: '8px' }}>Rien à signaler</h3>
               <p style={{ fontSize: '13px', color: 'var(--color-text-tertiary)', fontWeight: 500 }}>
                 Votre flux de notifications est vide pour le moment.
               </p>
@@ -282,7 +299,7 @@ export default function NotificationsPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: cfg.color }}>{notif.type}</span>
                         <div style={{ width: '3px', height: '3px', borderRadius: '50%', background: 'var(--color-border-secondary)' }} />
-                        <h4 style={{ fontSize: '14px', fontWeight: 800, margin: 0, textTransform: 'uppercase', tracking: '-0.01em' }}>{notif.title}</h4>
+                        <h4 style={{ fontSize: '14px', fontWeight: 800, margin: 0, textTransform: 'uppercase', letterSpacing: '-0.01em' }}>{notif.title}</h4>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text-tertiary)', fontSize: '11px', fontWeight: 700 }}>
                         <Clock size={12} />
@@ -313,20 +330,15 @@ export default function NotificationsPage() {
                           padding: '10px 24px', background: 'var(--color-background-secondary)', color: 'var(--color-text-secondary)', 
                           border: '0.5px solid var(--color-border-tertiary)', borderRadius: '10px', fontSize: '11px', fontWeight: 900, 
                           textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer'
-                        }}>
+                        }}
+                          onClick={(e) => { e.stopPropagation(); handleDecline(notif.id); }}
+                          disabled={processing === notif.id}
+                        >
                           Décliner
                         </button>
                       </div>
                     )}
                   </div>
-
-                  <button style={{ 
-                    padding: '8px', background: 'transparent', border: 'none', 
-                    color: 'var(--color-text-tertiary)', cursor: 'pointer', borderRadius: '8px'
-                  }} onMouseEnter={e => e.currentTarget.style.background = 'var(--color-background-secondary)'}
-                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <MoreVertical size={16} />
-                  </button>
                 </div>
               );
             })
@@ -347,3 +359,4 @@ export default function NotificationsPage() {
     </div>
   );
 }
+

@@ -67,6 +67,7 @@ export async function GET(request: NextRequest) {
           id: true,
           name: true,
           role: true,
+          email: true,
           isAvailable: true,
           hourlyRate: true,
           experience: true,
@@ -75,6 +76,7 @@ export async function GET(request: NextRequest) {
           rating: true,
           reviewsCount: true,
           eventId: true, // Should be null for marketplace
+          user: { select: { email: true } },
           // No need to include event details, as these are global staff
         },
         orderBy: { rating: 'desc' },
@@ -86,7 +88,7 @@ export async function GET(request: NextRequest) {
 
     // Popular skills for suggestions (global, not event-specific)
     const popularSkills = await prisma.$queryRaw<Array<{ skill: string; count: number }>>`
-      SELECT UNNEST(skills) as skill, COUNT(*) as count
+      SELECT UNNEST(skills) as skill, COUNT(*)::int as count
       FROM "Staff"
       WHERE "eventId" IS NULL -- Only count skills from unassigned staff
       GROUP BY skill

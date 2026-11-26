@@ -15,8 +15,10 @@ import {
   MessageSquare,
   UserPlus,
   Loader2,
-  Briefcase
+  Briefcase,
+  Mail
 } from 'lucide-react';
+import RecruitTalentButton from '@/components/marketplace/RecruitTalentButton';
 
 interface MarketplaceProfile {
   id: string;
@@ -30,9 +32,12 @@ interface MarketplaceProfile {
   currency: string;
   availabilityStatus: string;
   user: {
+    id?: string;
     name: string;
     image: string;
+    email?: string | null;
     professionalTitle: string;
+    staffListing?: { id: string } | null;
   }
 }
 
@@ -141,14 +146,30 @@ export default function TalentMarketplace() {
 
           <div className="p-6 bg-gray-50/50 border-t border-gray-50 flex gap-3">
             <Link 
-              href={`/recruitment/talent/${profile.id}`}
+              href={`/recruitment/marketplace/talent/${profile.id}`}
               className="flex-1 py-3 bg-white border border-gray-200 text-gray-700 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all text-center"
             >
-              Voir Profil
+              Voir profil
             </Link>
-            <button className="flex-1 py-3 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2">
-              <UserPlus size={14} /> Recruter
-            </button>
+            {profile.user.staffListing?.id ? (
+              <RecruitTalentButton
+                staffId={profile.user.staffListing.id}
+                talentName={profile.user.name}
+              />
+            ) : profile.user.email ? (
+              <a
+                href={`mailto:${profile.user.email}?subject=${encodeURIComponent(
+                  `Opportunité de collaboration — ${profile.user.name}`
+                )}`}
+                className="flex-1 py-3 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
+              >
+                <Mail size={14} /> Contacter
+              </a>
+            ) : (
+              <span className="flex-1 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                Contact indisponible
+              </span>
+            )}
           </div>
         </div>
       ))}

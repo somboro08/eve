@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ParticipantPayment } from '../../types';
 import { Check, X, DollarSign, Smartphone, User, Building } from 'lucide-react';
 
@@ -141,7 +141,7 @@ export default function PaymentParticipantList({
               const isExpanded = expandedParticipant === participant.participantId;
 
               return (
-                <>
+                <Fragment key={participant.participantId}>
                   <tr
                     key={participant.participantId}
                     className={`hover:bg-gray-50 ${isSelected ? 'bg-blue-50' : ''}`}
@@ -327,7 +327,7 @@ export default function PaymentParticipantList({
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               );
             })}
           </tbody>

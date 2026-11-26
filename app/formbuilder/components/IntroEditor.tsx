@@ -58,7 +58,7 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '3rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '3rem' }}>
         
         {/* Left: Content Editor */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>

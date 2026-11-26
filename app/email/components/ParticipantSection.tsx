@@ -13,6 +13,7 @@ interface ParticipantSectionProps {
 }
 
 const roleConfig = {
+  participant: { label: 'Participants', icon: Users, color: 'bg-teal-100 text-teal-800' },
   admin: { label: 'Administrateurs', icon: Users, color: 'bg-red-100 text-red-800' },
   staff: { label: 'Staff & Équipe', icon: Users, color: 'bg-blue-100 text-blue-800' },
   speaker: { label: 'Intervenants', icon: Award, color: 'bg-purple-100 text-purple-800' },
@@ -31,7 +32,7 @@ export default function ParticipantSection({
 }: ParticipantSectionProps) {
   const [isSectionOpen, setIsSectionOpen] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [expandedCategories, setExpandedCategories] = useState<string[]>(['admin', 'staff']);
+  const [expandedCategories, setExpandedCategories] = useState<string[]>(['participant', 'admin', 'staff']);
   const [isAddRecipientOpen, setIsAddRecipientOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -83,7 +84,7 @@ export default function ParticipantSection({
         onClick={() => setIsSectionOpen(!isSectionOpen)}
         className="w-full border-b border-gray-200 px-6 py-4 text-left"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-oxanium font-semibold text-gray-900">Participants</h2>
             <p className="text-sm font-nunito text-gray-600 mt-1">
@@ -91,7 +92,7 @@ export default function ParticipantSection({
             </p>
           </div>
           <div className="flex items-center">
-            <div className="w-64">
+            <div className="w-full sm:w-64">
               <input
                 type="text"
                 placeholder="Rechercher un participant..."

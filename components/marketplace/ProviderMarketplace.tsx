@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ProviderWithDetails } from '@/app/types';
-import { WrenchScrewdriverIcon, StarIcon, CurrencyEuroIcon, CheckBadgeIcon, UserPlusIcon } from '@heroicons/react/24/outline';
+import { WrenchScrewdriverIcon, StarIcon, CurrencyEuroIcon, CheckBadgeIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ProviderMarketplaceFilters from './ProviderMarketplaceFilters';
 
@@ -230,20 +230,20 @@ export default function ProviderMarketplace({}: ProviderMarketplaceProps) {
                   </div>
 
                   {/* Actions */}
-                  <div className="bg-gray-50 px-6 py-4 border-t flex justify-between items-center">
-                    <Link
-                      href={`/marketplace/providers/${provider.id}`}
-                      className="text-sm font-medium text-blue-600 hover:text-blue-800"
-                    >
-                      Voir profil complet →
-                    </Link>
-                    <button
-                      // This button would typically open a modal to send a request, or redirect to a contact page
-                      className="px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-lg hover:bg-orange-700 transition-colors"
-                    >
-                      <UserPlusIcon className="w-4 h-4 mr-2 inline-block" />
-                      Contacter
-                    </button>
+                  <div className="bg-gray-50 px-6 py-4 border-t flex justify-end items-center">
+                    {provider.user?.email || provider.email ? (
+                      <a
+                        href={`mailto:${provider.user?.email || provider.email}?subject=${encodeURIComponent(
+                          `Demande de devis — ${provider.name}`
+                        )}`}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-lg hover:bg-orange-700 transition-colors"
+                      >
+                        <EnvelopeIcon className="w-4 h-4" />
+                        Contacter par e-mail
+                      </a>
+                    ) : (
+                      <span className="text-xs text-gray-400">Coordonnées non renseignées</span>
+                    )}
                   </div>
                 </div>
               ))}

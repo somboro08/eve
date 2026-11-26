@@ -3,6 +3,7 @@
 import { Event } from '../types';
 import { ChevronDown, Search } from 'lucide-react';
 import { useState } from 'react';
+import Link from 'next/link';
 
 interface EventSidebarProps {
   events: Event[];
@@ -163,9 +164,12 @@ export default function EventSidebar({
       <div className="p-4 border-t border-gray-200">
         <div className="flex items-center justify-between text-sm text-gray-600">
           <span className="font-cabin">Total: {events.length} événements</span>
-          <button className="text-blue-600 hover:text-blue-800 font-cabin font-medium">
+          <Link
+            href="/events/new"
+            className="text-blue-600 hover:text-blue-800 font-cabin font-medium"
+          >
             + Nouvel événement
-          </button>
+          </Link>
         </div>
       </div>
     </div>

@@ -9,7 +9,7 @@ export const Navbar = () => {
           <img src="/eventflow6.svg" alt="Logo" className="h-5 w-auto" />
         </Link>
         <div className="hidden md:flex items-center gap-8 text-[10px] font-mono text-text-tertiary uppercase tracking-[0.2em]">
-          <Link href="/events" className="hover:text-accent-cyan transition-colors">Events</Link>
+          <Link href="/dashboard" className="hover:text-accent-cyan transition-colors">Events</Link>
           <Link href="/programs" className="hover:text-accent-cyan transition-colors">Programs</Link>
           <Link href="/recruitment/marketplace" className="hover:text-accent-cyan transition-colors">Marketplace</Link>
         </div>

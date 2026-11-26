@@ -115,6 +115,38 @@ export default function FormsPage() {
     return matchesSearch && matchesStatus;
   });
 
+  const handleExportCsv = () => {
+    if (filteredForms.length === 0) return;
+
+    const escapeCell = (value: string | number) => {
+      const text = String(value ?? '');
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+
+    const rows = [
+      ['Nom', 'Statut', 'Réponses', 'Créé le', 'Mis à jour le', 'Lien public'],
+      ...filteredForms.map((form) => [
+        form.name,
+        form.status === 'published' ? 'Publié' : 'Brouillon',
+        form._count?.responses ?? 0,
+        new Date(form.createdAt).toLocaleDateString('fr-FR'),
+        new Date(form.updatedAt).toLocaleDateString('fr-FR'),
+        `${window.location.origin}/f/${form.id}`,
+      ]),
+    ];
+
+    const csv = rows.map((row) => row.map(escapeCell).join(';')).join('\r\n');
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `formulaires-eventflow-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const getStatusStyle = (status: string) => {
     switch (status) {
       case 'published':
@@ -221,7 +253,12 @@ export default function FormsPage() {
             </div>
           </div>
           
-          <button className="flex items-center gap-2 px-4 py-2 text-xs font-light text-gray-400 hover:text-blue-600 transition-colors">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredForms.length === 0}
+            className="flex items-center gap-2 px-4 py-2 text-xs font-light text-gray-400 hover:text-blue-600 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+          >
             <Download size={14} /> Exporter la liste
           </button>
         </div>

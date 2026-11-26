@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Linkedin,
-  cup,
+  Trophy,
   Github,
   Globe,
   Plus,
@@ -49,7 +49,7 @@ type ProfileFormData = {
   id: string;
   email?: string | null;
   name?: string | null;
-  role?: 'INDIVIDUAL' | 'ORGANIZATION';
+  role?: 'INDIVIDUAL' | 'ORGANIZATION' | null;
   image?: string | null;
   professionalTitle?: string | null;
   bio?: string | null;
@@ -311,6 +311,7 @@ export default function ProfileClientPage({ user: initialUser }: { user: Profile
                       src={user.image}
                       alt="Profile"
                       fill
+                      sizes="160px"
                       className="object-cover opacity-80 group-hover:opacity-100 transition-opacity p-1"
                     />
                   ) : (
@@ -556,7 +557,7 @@ export default function ProfileClientPage({ user: initialUser }: { user: Profile
                 {user.events.length > 0 ? user.events.map(event => (
                   <div key={event.id} className="border border-[#2a2a35] rounded-sm overflow-hidden group bg-[#11111a]/40 hover:border-accent-cyan/50 transition-all relative">
                     <div className="relative h-48 bg-black/40 grayscale group-hover:grayscale-0 transition-all duration-700 overflow-hidden">
-                      <Image src={event.image || "/undraw_events-calendar_sudy.svg"} alt={event.name} fill className="object-cover group-hover:scale-110 transition-transform duration-700" />
+                      <Image src={event.image || "/undraw_events-calendar_sudy.svg"} alt={event.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-110 transition-transform duration-700" />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/20 to-transparent"></div>
                       <div className="absolute top-4 left-4">
                         <span className="px-3 py-1 bg-black/80 border border-accent-cyan/30 text-accent-cyan text-[8px] font-black uppercase tracking-[0.3em] rounded-sm backdrop-blur-md">

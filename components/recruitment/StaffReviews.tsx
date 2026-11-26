@@ -7,7 +7,7 @@ interface Review {
   rating: number;
   comment: string;
   reviewer: {
-    name: string;
+    name: string | null;
     avatar?: string | null;
     company?: string | null;
   };
@@ -46,12 +46,12 @@ export default function StaffReviews({ reviews, averageRating, reviewsCount }: S
               <div className="flex-shrink-0">
                 {/* Placeholder for reviewer avatar */}
                 <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
-                  <span className="text-gray-500 font-semibold">{review.reviewer.name.charAt(0)}</span>
+                  <span className="text-gray-500 font-semibold">{review.reviewer.name?.charAt(0) || '?'}</span>
                 </div>
               </div>
               <div>
                 <div className="flex items-center">
-                  <h3 className="text-sm font-semibold text-gray-900">{review.reviewer.name}</h3>
+                  <h3 className="text-sm font-semibold text-gray-900">{review.reviewer.name || 'Utilisateur'}</h3>
                   {review.reviewer.company && (
                     <p className="ml-2 text-sm text-gray-500">({review.reviewer.company})</p>
                   )}

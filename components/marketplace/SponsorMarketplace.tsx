@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { SponsorWithDetails } from '@/app/types';
-import { BuildingOfficeIcon, CurrencyEuroIcon, LinkIcon, UserPlusIcon } from '@heroicons/react/24/outline';
+import { BuildingOfficeIcon, CurrencyEuroIcon, LinkIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
 import { useRouter } from 'next/navigation';
 import SponsorMarketplaceFilters from './SponsorMarketplaceFilters'; // Import the filters component
 
@@ -217,20 +217,20 @@ export default function SponsorMarketplace({}: SponsorMarketplaceProps) {
                   </div>
 
                   {/* Actions */}
-                  <div className="bg-gray-50 px-6 py-4 border-t flex justify-between items-center">
-                    <Link
-                      href={`/marketplace/sponsors/${sponsor.id}`}
-                      className="text-sm font-medium text-blue-600 hover:text-blue-800"
-                    >
-                      Voir profil complet →
-                    </Link>
-                    <button
-                      // This button would typically open a modal to send a request, or redirect to a contact page
-                      className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
-                    >
-                      <UserPlusIcon className="w-4 h-4 mr-2 inline-block" />
-                      Contacter
-                    </button>
+                  <div className="bg-gray-50 px-6 py-4 border-t flex justify-end items-center">
+                    {sponsor.user?.email || sponsor.email ? (
+                      <a
+                        href={`mailto:${sponsor.user?.email || sponsor.email}?subject=${encodeURIComponent(
+                          `Opportunité de sponsoring — ${sponsor.name}`
+                        )}`}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+                      >
+                        <EnvelopeIcon className="w-4 h-4" />
+                        Contacter par e-mail
+                      </a>
+                    ) : (
+                      <span className="text-xs text-gray-400">Coordonnées non renseignées</span>
+                    )}
                   </div>
                 </div>
               ))}

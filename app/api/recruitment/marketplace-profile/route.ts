@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from "@/lib/prisma";
+import { syncMarketplaceListings } from "@/lib/marketplace-listings";
 
 export async function GET() {
   try {
@@ -31,10 +32,11 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { 
+    const {
       bio, headline, profilePictureUrl, portfolioUrls,
       skills, servicesOffered, hourlyRate, dailyRate, projectRate,
-      currency, availabilityStatus, listAsTalent, listAsProvider, listAsSponsor,
+      currency, availabilityStatus, responseTime,
+      listAsTalent, listAsProvider, listAsSponsor,
       experienceYears, certifications, companyName, companyWebsite, industry,
       sponsorshipInterests, minSponsorshipAmount
     } = body;
@@ -44,7 +46,8 @@ export async function POST(req: Request) {
       update: {
         bio, headline, profilePictureUrl, portfolioUrls,
         skills, servicesOffered, hourlyRate, dailyRate, projectRate,
-        currency, availabilityStatus, listAsTalent, listAsProvider, listAsSponsor,
+        currency, availabilityStatus, responseTime,
+        listAsTalent, listAsProvider, listAsSponsor,
         experienceYears, certifications, companyName, companyWebsite, industry,
         sponsorshipInterests, minSponsorshipAmount,
         updatedAt: new Date(),
@@ -53,10 +56,21 @@ export async function POST(req: Request) {
         userId: session.user.id,
         bio, headline, profilePictureUrl, portfolioUrls,
         skills, servicesOffered, hourlyRate, dailyRate, projectRate,
-        currency, availabilityStatus, listAsTalent, listAsProvider, listAsSponsor,
+        currency, availabilityStatus, responseTime,
+        listAsTalent, listAsProvider, listAsSponsor,
         experienceYears, certifications, companyName, companyWebsite, industry,
         sponsorshipInterests, minSponsorshipAmount,
       },
+    });
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true, email: true },
+    });
+
+    await syncMarketplaceListings(profile, {
+      name: user?.name ?? null,
+      email: user?.email ?? null,
     });
 
     return NextResponse.json(profile);

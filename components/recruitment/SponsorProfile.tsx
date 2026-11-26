@@ -57,6 +57,7 @@ export default function SponsorProfile({ sponsor, eventId }: SponsorProfileProps
               src={sponsor.logoUrl}
               alt={sponsor.name}
               fill
+              sizes="96px"
               className="rounded-lg object-contain bg-gray-100"
             />
           ) : (

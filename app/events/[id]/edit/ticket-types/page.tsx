@@ -202,7 +202,7 @@ export default function TicketTypesManagementPage() {
           <p className="text-xs text-text-secondary font-medium uppercase tracking-wide ml-11">Gestion et configuration des billets</p>
         </div>
         <button 
-          onClick={() => { /* resetForm(); */ }} // No direct "add" modal, handled by form below
+          onClick={() => document.getElementById("add-ticket-type-form")?.scrollIntoView({ behavior: "smooth", block: "start" })}
           className="flex items-center gap-2 bg-c-purple-600 text-white px-5 py-2.5 rounded-md font-medium text-sm hover:bg-c-purple-800 transition-colors disabled:opacity-50"
         >
           <Plus size={15} strokeWidth={2} />
@@ -225,7 +225,7 @@ export default function TicketTypesManagementPage() {
       )}
 
       {/* Add New Ticket Type Form */}
-      <div className="bg-background-primary border-px-05 border-border-tertiary p-6 rounded-lg space-y-6">
+      <div id="add-ticket-type-form" className="bg-background-primary border-px-05 border-border-tertiary p-6 rounded-lg space-y-6">
         <h2 className="text-xl font-medium text-text-primary">Ajouter un nouveau type de billet</h2>
         <form onSubmit={handleAddTicketType} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -405,7 +405,7 @@ export default function TicketTypesManagementPage() {
                       <p className="text-lg font-medium text-text-primary">{item.name} - {item.price.toFixed(2)}€</p>
                       {item.description && <p className="text-sm text-text-secondary">{item.description}</p>}
                       <p className="text-sm text-text-tertiary mt-1">
-                        Disponibilité: {new Date(item.availableFrom).toLocaleDateString('fr-FR')} - {item.availableTo ? new Date(item.availableTo).toLocaleDateString('fr-FR') : 'Jusqu'à l'événement'}
+                        Disponibilité: {new Date(item.availableFrom).toLocaleDateString('fr-FR')} - {item.availableTo ? new Date(item.availableTo).toLocaleDateString('fr-FR') : "Jusqu'à l'événement"}
                       </p>
                       {item.quantity !== null && <p className="text-sm text-text-tertiary">Quantité: {item.quantity}</p>}
                     </div>
@@ -430,6 +430,6 @@ export default function TicketTypesManagementPage() {
           </ul>
         )}
       </div>
-    </main>
+    </div>
   );
 }

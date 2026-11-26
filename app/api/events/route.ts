@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from "@/lib/prisma";
-import fs from "fs/promises";
-import path from "path";
+import { hasOversizedUpload, IMAGE_MIME_TYPES, storePublicUpload } from "@/lib/uploads";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,6 +12,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
+    if (hasOversizedUpload(request)) {
+      return NextResponse.json({ message: "Fichier trop volumineux." }, { status: 413 });
+    }
     const formData = await request.formData();
 
     const name = formData.get("name")?.toString();
@@ -28,7 +30,11 @@ export async function POST(request: NextRequest) {
     const tags = formData.get("tags")?.toString(); 
     const formId = formData.get("formId")?.toString();
     
-    const imageFile = formData.get("image") as File | null;
+    const imageEntry = formData.get("image");
+    if (imageEntry && !(imageEntry instanceof File)) {
+      return NextResponse.json({ message: "Invalid image upload." }, { status: 400 });
+    }
+    const imageFile = imageEntry instanceof File && imageEntry.size > 0 ? imageEntry : null;
 
     // --- Validation ---
     if (!name || !name.trim()) {
@@ -54,18 +60,11 @@ export async function POST(request: NextRequest) {
     // --- File Handling ---
     let imageUrl: string | null = null;
     if (imageFile) {
-        const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1E9)}`;
-        const filename = `${uniqueSuffix}-${imageFile.name}`;
-        const uploadDir = path.join(process.cwd(), "public", "uploads");
-        const filePath = path.join(uploadDir, filename);
-
-        // Ensure the upload directory exists
-        await fs.mkdir(uploadDir, { recursive: true });
-
-        // Convert ArrayBuffer to Buffer
-        const buffer = Buffer.from(await imageFile.arrayBuffer());
-        await fs.writeFile(filePath, buffer);
-        imageUrl = `/uploads/${filename}`;
+      const uploadedImage = await storePublicUpload(imageFile, IMAGE_MIME_TYPES);
+      if (!uploadedImage.ok) {
+        return NextResponse.json({ message: uploadedImage.error }, { status: 400 });
+      }
+      imageUrl = uploadedImage.url;
     }
 
     const user = await prisma.user.findUnique({

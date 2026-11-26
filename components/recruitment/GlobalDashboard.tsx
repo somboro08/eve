@@ -123,7 +123,7 @@ export default function GlobalDashboard() {
           </div>
           <div className="mt-4">
             <Link
-              href="/recruitment"
+              href="/recruitment/campaigns"
               className="text-sm text-purple-600 hover:text-purple-800 font-medium"
             >
               Voir tous les recrutements →
@@ -233,16 +233,16 @@ export default function GlobalDashboard() {
           </h3>
           <div className="space-y-3">
             <Link
-              href="/recruitment/new"
+              href="/recruitment/campaigns/new"
               className="block w-full px-4 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors text-center"
             >
               Démarrer un nouveau recrutement
             </Link>
             <Link
-              href="/recruitment/templates"
+              href="/recruitment/campaigns"
               className="block w-full px-4 py-3 bg-white text-green-600 font-medium rounded-lg border border-green-300 hover:bg-green-50 transition-colors text-center"
             >
-              Voir les modèles de messages
+              Voir mes campagnes
             </Link>
           </div>
         </div>

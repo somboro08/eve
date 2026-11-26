@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from "@/lib/prisma";
+import { hasOversizedUpload, storePublicUpload } from "@/lib/uploads";
 
 // GET /api/events/[id]/assets - Get all event assets for a specific event
 export async function GET(
@@ -80,36 +81,31 @@ export async function POST(
       );
     }
 
+    if (hasOversizedUpload(request)) {
+      return NextResponse.json({ message: "Fichier trop volumineux." }, { status: 413 });
+    }
     const formData = await request.formData();
-    const file = formData.get('file') as File;
-    const name = formData.get('name') as string;
+    const file = formData.get('file');
+    const name = formData.get('name');
     const description = formData.get('description') as string | null;
     const assetType = formData.get('type') as string; // Optional type from client or derive from file
 
-    if (!file || !name) {
+    if (!(file instanceof File) || typeof name !== 'string' || !name.trim()) {
       return NextResponse.json(
         { message: "Le nom et le fichier sont requis pour un actif d'événement." },
         { status: 400 }
       );
     }
 
-    // Upload the file using the /api/upload endpoint
-    const uploadFormData = new FormData();
-    uploadFormData.append('file', file);
-    const uploadResponse = await fetch(`${request.nextUrl.origin}/api/upload`, {
-      method: 'POST',
-      body: uploadFormData,
-    });
-
-    if (!uploadResponse.ok) {
-      const errorData = await uploadResponse.json();
+    const uploadedFile = await storePublicUpload(file);
+    if (!uploadedFile.ok) {
       return NextResponse.json(
-        { message: errorData.error || "Échec du téléchargement du fichier." },
-        { status: uploadResponse.status }
+        { message: uploadedFile.error },
+        { status: 400 }
       );
     }
 
-    const { url } = await uploadResponse.json();
+    const { url } = uploadedFile;
     const type = assetType || file.type.split('/')[0] || 'unknown'; // Derive type from mimetype
 
     // Generate a unique short code

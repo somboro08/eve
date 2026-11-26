@@ -14,6 +14,7 @@ import {
   SparklesIcon,
 }
  from '@heroicons/react/24/outline';
+import RequestStatusActions from '@/components/recruitment/RequestStatusActions';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -248,14 +249,7 @@ export default async function ReceivedRecruitmentRequestsPage({ params }: PagePr
                     Reçu le {new Date(request.createdAt).toLocaleDateString('fr-FR')}
                   </div>
                   {request.status === 'PENDING' && (
-                    <div className="mt-4 flex gap-3">
-                      <button className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors">
-                        Accepter
-                      </button>
-                      <button className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors">
-                        Refuser
-                      </button>
-                    </div>
+                    <RequestStatusActions requestId={request.id} />
                   )}
                 </div>
               </div>

@@ -81,7 +81,7 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
               <img 
                 src={session.user.image} 
                 alt={session.user.name || ""} 
-                style={{ height: '28px', width: '28px', borderRadius: '6px', objectCover: 'cover', border: '0.5px solid var(--color-border-tertiary)' }}
+                 style={{ height: '28px', width: '28px', borderRadius: '6px', objectFit: 'cover', border: '0.5px solid var(--color-border-tertiary)' }}
               />
             ) : (
               <div style={{ 
@@ -177,6 +177,7 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Link
             href="/auth/signin"
+            className="hidden sm:inline-flex"
             style={{ padding: '8px 16px', fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)', textDecoration: 'none' }}
           >
             Se connecter

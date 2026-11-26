@@ -1,5 +1,5 @@
 export type EventStatus = 'upcoming' | 'ongoing' | 'completed';
-export type PaymentStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'refunded' | 'partially_paid';
+export type PaymentStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'refunded' | 'partially_paid' | 'partial';
 export type PaymentType = 'event' | 'training' | 'workshop' | 'subscription' | 'donation' | 'other';
 export type PaymentFrequency = 'one_time' | 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 export type PaymentMethodType = 'bank_transfer' | 'mobile_money' | 'credit_card' | 'debit_card' | 'cash' | 'crypto';
@@ -100,10 +100,23 @@ export interface UserPaymentItem {
   status: PaymentStatus;
   allowedMethods: PaymentMethodType[];
   eventDate?: string;
+  location?: string;
   organizer: string;
   category: string;
   tags: string[];
   metadata?: Record<string, any>;
+}
+
+export interface Participant {
+  id: string;
+  name: string;
+  email: string;
+  title: string;
+  role: string;
+  avatar: string;
+  company?: string;
+  phone?: string;
+  eventId: string;
 }
 
 export interface Transaction {

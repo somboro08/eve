@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import { FormConfig, FormField } from "@/app/formbuilder/types/form-types";
+import { FormConfig, FormField, FormStyle } from "@/app/formbuilder/types/form-types";
 import { Loader2, CheckCircle, XCircle } from "lucide-react";
 import Image from "next/image"; // Added Image import
 
@@ -199,7 +199,7 @@ export default function PublicSurveyPage() {
   };
 
   // Dynamically apply styles
-  const formStyle = formConfig?.style || {};
+  const formStyle: FormStyle = formConfig?.style ?? ({} as FormStyle);
   const primaryColor = formStyle.primaryColor || '#2563EB'; // Default blue-600
   const textColor = formStyle.textColor || '#374151'; // Default gray-700
   const backgroundColor = formStyle.backgroundColor || '#F3F4F6'; // Changed to lighter gray-100 for body background

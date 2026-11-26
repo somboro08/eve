@@ -100,7 +100,9 @@ export default function SurveyDashboardPage() {
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h2 className="text-xl font-semibold text-gray-800">Statut du Sondage</h2>
             <p className={`text-3xl font-bold mt-2 ${formConfig?.status === 'published' ? 'text-green-600' : 'text-gray-600'}`}>
-              {formConfig?.status.charAt(0).toUpperCase() + formConfig?.status.slice(1)}
+              {formConfig?.status
+                ? formConfig.status.charAt(0).toUpperCase() + formConfig.status.slice(1)
+                : 'Brouillon'}
             </p>
           </div>
           {/* Add more general stats here */}

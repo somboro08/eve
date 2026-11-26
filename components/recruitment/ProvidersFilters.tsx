@@ -26,12 +26,15 @@ export default function ProvidersFilters({
   const router = useRouter();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
+  const filterValue = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] ?? '' : value ?? '';
+
   // États pour les filtres
-  const [searchQuery, setSearchQuery] = useState(currentFilters.q || '');
-  const [serviceType, setServiceType] = useState(currentFilters.serviceType || '');
-  const [pricing, setPricing] = useState(currentFilters.pricing || '');
-  const [minBudget, setMinBudget] = useState(currentFilters.minBudget || '');
-  const [maxBudget, setMaxBudget] = useState(currentFilters.maxBudget || '');
+  const [searchQuery, setSearchQuery] = useState(filterValue(currentFilters.q));
+  const [serviceType, setServiceType] = useState(filterValue(currentFilters.serviceType));
+  const [pricing, setPricing] = useState(filterValue(currentFilters.pricing));
+  const [minBudget, setMinBudget] = useState(filterValue(currentFilters.minBudget));
+  const [maxBudget, setMaxBudget] = useState(filterValue(currentFilters.maxBudget));
   const [selectedCertifications, setSelectedCertifications] = useState<string[]>(
     currentFilters.certifications ? (currentFilters.certifications as string).split(',') : []
   );

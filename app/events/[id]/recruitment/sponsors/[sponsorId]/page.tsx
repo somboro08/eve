@@ -7,7 +7,7 @@ import prisma from '@/lib/prisma';
 import SponsorProfile from '@/components/recruitment/SponsorProfile';
 import { CurrencyEuroIcon, BuildingOfficeIcon, LinkIcon } from '@heroicons/react/24/outline';
 import { SponsorWithDetails } from '@/app/types';
-import SendRecruitmentRequest from '@/components/recruitment/SendRecruitmentRequest';
+import RecruitmentRequestButton from '@/components/recruitment/RecruitmentRequestButton';
 
 interface PageProps {
   params: Promise<{ id: string; sponsorId: string }>;
@@ -174,18 +174,14 @@ export default async function SponsorProfilePage({ params }: PageProps) {
                           existingRequest.status === 'ACCEPTED' ? 'acceptée' : 'refusée'}
                 </div>
               ) : (
-                <SendRecruitmentRequest
-                  isOpen={false} // This component will trigger a modal, so it should not be open by default
-                  onClose={() => {}}
+                <RecruitmentRequestButton
+                  eventId={eventId}
                   targetType="SPONSOR"
                   targetId={sponsor.id}
                   targetName={sponsor.name}
-                  eventId={eventId}
-                >
-                  <button className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm">
-                    Envoyer une demande de partenariat
-                  </button>
-                </SendRecruitmentRequest>
+                  label="Envoyer une demande de partenariat"
+                  className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm"
+                />
               )}
             </div>
           </div>

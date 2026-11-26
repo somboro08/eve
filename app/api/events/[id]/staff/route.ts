@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 // Interface for GET/POST route params
 interface RouteParams {
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest, context: RouteParams) {
 
   } catch (error) {
     // Handle potential unique constraint violation if staff is already in the event
-    if (error instanceof prisma.Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         return NextResponse.json({ message: "This staff member is already part of the event." }, { status: 409 });
     }
     console.error("Error adding staff member:", error);

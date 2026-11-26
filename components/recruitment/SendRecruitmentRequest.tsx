@@ -10,6 +10,7 @@ interface SendRecruitmentRequestProps {
   targetId: string;
   targetName: string;
   eventId: string;
+  children?: React.ReactNode;
 }
 
 export default function SendRecruitmentRequest({

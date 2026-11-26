@@ -12,7 +12,7 @@ export interface Event {
   category: string;
 }
 
-export type ParticipantRole = 'admin' | 'staff' | 'speaker' | 'sponsor' | 'vendor' | 'company' | 'government';
+export type ParticipantRole = 'admin' | 'staff' | 'speaker' | 'sponsor' | 'vendor' | 'company' | 'government' | 'participant';
 
 export interface Participant {
   id: string;
@@ -34,7 +34,9 @@ export interface Email {
   sender: string;
   recipients: string[];
   attachments?: string[];
+  links?: string[];
   sentAt: string;
   status: 'sent' | 'draft' | 'failed';
   category?: 'notification' | 'reminder' | 'marketing';
+  error?: string | null;
 }

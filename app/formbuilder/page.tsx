@@ -2,12 +2,14 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 import { getFormById, updateForm, createForm } from '../programs/actions';
 import Toolbox from './components/Toolbox';
 import FormCanvas from './components/FormCanvas';
 import FormPreview from './components/FormPreview';
 import FieldConfigPanel from './components/FieldConfigPanel';
 import IntroEditor from './components/IntroEditor';
+import ConditionalLogicBuilder from './components/ConditionalLogicBuilder';
 import { FormConfig, FormField, FieldType, FormSection, FormIntro } from './types/form-types';
 import { initialFormConfig } from './data/form-templates';
 import { 
@@ -64,12 +66,15 @@ function FormBuilderContent() {
     try {
       if (formId) {
         await updateForm(formId, { name: form.title, content: form });
+        toast.success("Formulaire enregistré");
       } else {
         const newForm = await createForm({ name: form.title, content: form });
+        toast.success("Formulaire créé");
         router.push(`/formbuilder?id=${newForm.id}`);
       }
     } catch (error) {
       console.error("Save error:", error);
+      toast.error("Impossible d'enregistrer. Vérifiez que la base de données PostgreSQL est démarrée.");
     } finally {
       setIsSaving(false);
     }
@@ -92,21 +97,28 @@ function FormBuilderContent() {
     try {
       if (formId) {
         await updateForm(formId, { name: form.title, content: form, status: 'published' });
+        toast.success("Formulaire publié");
       } else {
         const newForm = await createForm({ name: form.title, content: form, status: 'published' });
+        toast.success("Formulaire publié");
         router.push(`/formbuilder?id=${newForm.id}`);
       }
     } catch (error) {
       console.error("Publish error:", error);
+      toast.error("Impossible de publier. Vérifiez la connexion à la base de données.");
     } finally {
       setIsSaving(false);
     }
   };
 
   const copyToClipboard = () => {
-    if (!formId) return;
+    if (!formId) {
+      toast.error("Enregistrez le formulaire avant de copier le lien.");
+      return;
+    }
     const url = `${window.location.origin}/f/${formId}`;
     navigator.clipboard.writeText(url);
+    toast.success("Lien public copié");
   };
 
   const handleAddField = (fieldType: FieldType) => {
@@ -374,15 +386,7 @@ function FormBuilderContent() {
           )}
 
           {activeTab === 'settings' && (
-            <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1.5rem' }}>
-              <div style={{ padding: '24px', background: 'var(--color-background-secondary)', borderRadius: '50%' }}>
-                <Zap size={48} strokeWidth={1} color="var(--color-text-tertiary)" />
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <h3 style={{ fontSize: '18px', fontWeight: 500, marginBottom: '8px' }}>Logique conditionnelle</h3>
-                <p style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>Ce module sera disponible prochainement.</p>
-              </div>
-            </div>
+            <ConditionalLogicBuilder form={form} onChange={setForm} />
           )}
         </main>
 

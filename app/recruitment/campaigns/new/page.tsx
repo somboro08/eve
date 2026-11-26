@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   Plus, 
@@ -15,16 +15,21 @@ import {
   Calendar,
   Sparkles,
   Zap,
-  Layout
+  Layout,
+  Eye,
+  X,
+  Search
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import SelectorForm from '@/components/forms/SelectorForm';
 
 export default function NewCampaignPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   
+  // Form state
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -33,65 +38,144 @@ export default function NewCampaignPage() {
     passScore: 70
   });
 
+  // Form selector state
+  const [showFormSelector, setShowFormSelector] = useState(false);
+  const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
+  const [selectedFormName, setSelectedFormName] = useState<string>('');
+  const [forms, setForms] = useState<any[]>([]);
+  const [loadingForms, setLoadingForms] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    async function fetchForms() {
+      setLoadingForms(true);
+      try {
+        const res = await fetch('/api/forms', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          setForms(data);
+        }
+      } catch (error) {
+        console.error("Error fetching forms:", error);
+      } finally {
+        setLoadingForms(false);
+      }
+    }
+    fetchForms();
+  }, []);
+
   const handleNext = () => setStep(prev => prev + 1);
   const handleBack = () => setStep(prev => prev - 1);
 
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      // 1. Initial Form Config based on selection
-      const initialFormConfig = {
-        title: formData.title,
-        description: formData.description,
-        isTest: formData.isTest,
-        timeLimit: formData.timeLimit,
-        passScore: formData.passScore,
-        showTimer: true,
-        type: 'application',
-        style: {
-          primaryColor: '#2563eb',
-          secondaryColor: '#4f46e5',
-          backgroundColor: '#ffffff',
-          textColor: '#1e293b',
-          borderColor: '#e2e8f0',
-          borderRadius: '12px',
-          fontFamily: 'Inter',
-          fontSize: '16px',
-          spacing: '16px',
-          padding: '24px'
-        },
-        sections: [
-          {
-            id: 'section_1',
-            title: 'Informations de base',
-            fields: [],
-            collapsed: false
-          }
-        ]
-      };
-
-      const response = await fetch('/api/recruitment/campaigns', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      let response: Response;
+      let data: any;
+      // Use selected form if available, otherwise create new
+      let formConfig;
+      
+      if (selectedFormId) {
+        // Use existing form - fetch its config
+        const formRes = await fetch(`/api/forms/${selectedFormId}`);
+        if (formRes.ok) {
+          formConfig = await formRes.json();
+        }
+      }
+      
+      // If no selected form, create a new one (original behavior)
+      if (!formConfig) {
+        const initialFormConfig = {
           title: formData.title,
           description: formData.description,
-          formConfig: initialFormConfig
-        })
-      });
+          isTest: formData.isTest,
+          timeLimit: formData.timeLimit,
+          passScore: formData.passScore,
+          showTimer: true,
+          type: 'application',
+          style: {
+            primaryColor: '#2563eb',
+            secondaryColor: '#4f46e5',
+            backgroundColor: '#ffffff',
+            textColor: '#1e293b',
+            borderColor: '#e2e8f0',
+            borderRadius: '12px',
+            fontFamily: 'Inter',
+            fontSize: '16px',
+            spacing: '16px',
+            padding: '24px'
+          },
+          sections: [
+            {
+              id: 'section_1',
+              title: 'Informations de base',
+              fields: [],
+              collapsed: false
+            }
+          ]
+        };
 
-      const data = await response.json();
-      if (response.ok) {
-        toast.success('Campagne créée avec succès !');
-        // Redirect to Form Builder to continue design
-        router.push(`/formbuilder?id=${data.formId}`);
+        response = await fetch('/api/recruitment/campaigns', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: formData.title,
+            description: formData.description,
+            formConfig: initialFormConfig
+          })
+        });
+
+        data = await response.json();
+        if (response.ok) {
+          toast.success('Campagne créée avec succès !');
+          router.push(`/formbuilder?id=${data.formId}`);
+          setLoading(false);
+          return;
+        }
       } else {
+        // Use existing form
+        response = await fetch('/api/recruitment/campaigns', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: formData.title,
+            description: formData.description,
+            formConfig: formConfig.content || formConfig
+          })
+        });
+
+        data = await response.json();
+        if (response.ok) {
+          toast.success('Campagne créée avec succès !');
+          router.push(`/formbuilder?id=${selectedFormId}`);
+          setLoading(false);
+          return;
+        }
+      }
+      
+      if (!response.ok) {
         toast.error(data.error || 'Erreur lors de la création');
       }
     } catch (error) {
       toast.error('Erreur technique');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCreateNewForm = async () => {
+    const res = await fetch('/api/forms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Nouvelle campagne form' }),
+    });
+    if (res.ok) {
+      const newForm = await res.json();
+      setForms(prev => [newForm, ...prev]);
+      setSelectedFormId(newForm.id);
+      setSelectedFormName(newForm.name);
+      setShowFormSelector(false);
+      router.push(`/formbuilder?id=${newForm.id}`);
     }
   };
 
@@ -102,10 +186,8 @@ export default function NewCampaignPage() {
         <div className="flex items-center justify-center gap-4 mb-12">
           {[1, 2, 3].map((s) => (
             <div key={s} className="flex items-center gap-4">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all border-2 ${
-                step >= s ? 'bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-200' : 'bg-white text-slate-400 border-slate-200'
-              }`}>
-                {step > s ? <CheckCircle2 className="w-6 h-6" /> : s}
+              <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all border-2 bg-blue-600 text-white shadow-lg shadow-blue-200">
+                {step >= s ? <CheckCircle2 className="w-6 h-6" /> : s}
               </div>
               {s < 3 && <div className={`w-16 h-1 rounded-full ${step > s ? 'bg-blue-600' : 'bg-slate-200'}`} />}
             </div>
@@ -140,7 +222,7 @@ export default function NewCampaignPage() {
                   <div>
                     <label className="block text-sm font-black text-slate-700 uppercase tracking-widest mb-3">Titre de l'Offre</label>
                     <input 
-                      type="text"
+                      type="text" 
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       placeholder="Ex: Responsable Marketing Senior"
@@ -160,13 +242,8 @@ export default function NewCampaignPage() {
                 </div>
 
                 <div className="mt-12 flex justify-end">
-                  <button 
-                    onClick={handleNext}
-                    disabled={!formData.title}
-                    className="flex items-center px-10 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-slate-800 disabled:opacity-50 transition-all shadow-xl shadow-slate-300"
-                  >
-                    Suivant
-                    <ArrowRight className="w-5 h-5 ml-2" />
+                  <button onClick={handleNext} disabled={!formData.title} className="flex items-center px-10 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-slate-800 disabled:opacity-50 transition-all shadow-xl shadow-slate-300">
+                    <ArrowRight className="w-5 h-5 ml-2" /> Suivant
                   </button>
                 </div>
               </motion.div>
@@ -192,7 +269,7 @@ export default function NewCampaignPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <button 
-                    onClick={() => setFormData({ ...formData, isTest: false })}
+                    onClick={() => setFormData({ ...formData, isTest: false })} 
                     className={`p-8 rounded-3xl border-2 text-left transition-all ${
                       !formData.isTest ? 'border-blue-500 bg-blue-50 shadow-lg' : 'border-slate-100 bg-white hover:border-slate-300'
                     }`}
@@ -203,7 +280,7 @@ export default function NewCampaignPage() {
                   </button>
 
                   <button 
-                    onClick={() => setFormData({ ...formData, isTest: true })}
+                    onClick={() => setFormData({ ...formData, isTest: true })} 
                     className={`p-8 rounded-3xl border-2 text-left transition-all ${
                       formData.isTest ? 'border-blue-500 bg-blue-50 shadow-lg' : 'border-slate-100 bg-white hover:border-slate-300'
                     }`}
@@ -223,8 +300,8 @@ export default function NewCampaignPage() {
                     <div>
                       <label className="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Temps Limité (min)</label>
                       <input 
-                        type="number"
-                        value={formData.timeLimit}
+                        type="number" 
+                        value={formData.timeLimit} 
                         onChange={(e) => setFormData({ ...formData, timeLimit: parseInt(e.target.value) })}
                         className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none"
                       />
@@ -232,8 +309,8 @@ export default function NewCampaignPage() {
                     <div>
                       <label className="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Score Admission (%)</label>
                       <input 
-                        type="number"
-                        value={formData.passScore}
+                        type="number" 
+                        value={formData.passScore} 
                         onChange={(e) => setFormData({ ...formData, passScore: parseInt(e.target.value) })}
                         className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none"
                       />
@@ -244,8 +321,7 @@ export default function NewCampaignPage() {
                 <div className="mt-12 flex justify-between">
                   <button onClick={handleBack} className="px-8 py-4 text-slate-500 font-bold hover:text-slate-900">Retour</button>
                   <button onClick={handleNext} className="flex items-center px-10 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-slate-800 transition-all">
-                    Suivant
-                    <ArrowRight className="w-5 h-5 ml-2" />
+                    <ArrowRight className="w-5 h-5 ml-2" /> Suivant
                   </button>
                 </div>
               </motion.div>
@@ -274,18 +350,15 @@ export default function NewCampaignPage() {
                   </div>
                   <ul className="space-y-3">
                     <li className="flex items-center text-slate-600">
-                      <CheckCircle2 className="w-5 h-5 mr-3 text-green-500" />
-                      Campagne {formData.isTest ? 'avec Test/Quiz' : 'Formulaire standard'}
+                      <CheckCircle2 className="w-5 h-5 mr-3 text-green-500" /> Campagne {formData.isTest ? 'avec Test/Quiz' : 'Formulaire standard'}
                     </li>
                     {formData.isTest && (
                       <li className="flex items-center text-slate-600">
-                        <CheckCircle2 className="w-5 h-5 mr-3 text-green-500" />
-                        Chronomètre réglé sur {formData.timeLimit} minutes
+                        <CheckCircle2 className="w-5 h-5 mr-3 text-green-500" /> Chronomètre réglé sur {formData.timeLimit} minutes
                       </li>
                     )}
                     <li className="flex items-center text-slate-600">
-                      <CheckCircle2 className="w-5 h-5 mr-3 text-green-500" />
-                      Lien public généré automatiquement
+                      <CheckCircle2 className="w-5 h-5 mr-3 text-green-500" /> Lien public généré automatiquement
                     </li>
                   </ul>
                 </div>
@@ -293,7 +366,7 @@ export default function NewCampaignPage() {
                 <div className="flex flex-col sm:flex-row gap-4">
                   <button onClick={handleBack} className="flex-1 py-4 text-slate-500 font-bold hover:text-slate-900">Précédent</button>
                   <button 
-                    onClick={handleSubmit}
+                    onClick={handleSubmit} 
                     disabled={loading}
                     className="flex-1 flex items-center justify-center px-10 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-700 transition-all shadow-xl shadow-blue-200"
                   >
@@ -310,11 +383,33 @@ export default function NewCampaignPage() {
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
 
-        <p className="mt-8 text-center text-slate-400 text-sm font-medium">
-          Besoin d'aide ? Consultez notre <span className="text-blue-500 cursor-pointer">guide de recrutement</span>
-        </p>
+          {/* Form Selector Sidebar - Always visible on mobile, optional on desktop */}
+          {showFormSelector && (
+            <div className="fixed inset-0 z-40 bg-black/40 overflow-y-auto">
+              <SelectorForm
+              onSelect={(id, name) => {
+                setSelectedFormId(id);
+                setSelectedFormName(name);
+                  setShowFormSelector(false);
+                }}
+                initialFocus={true}
+                placeholder="Rechercher un formulaire existant..."
+              />
+            </div>
+          )}
+
+          {/* Floating form selector button (desktop) */}
+          {(!showFormSelector && window.innerWidth > 768) && (
+            <button 
+              onClick={() => setShowFormSelector((o) => !o)}
+              className="fixed bottom-6 right-6 bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 transition-all z-50"
+              aria-label="Sélectionner un formulaire"
+            >
+              <FileText className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -105,9 +105,9 @@ export default async function RecruitmentLayout({ children, params }: LayoutProp
             © 2026 EventFlow_Pro // Talent_Acquisition_Module // Active_Node: Sector_07
           </div>
           <div className="flex items-center gap-8 font-mono">
-            <Link href="/aide" className="text-[9px] text-text-tertiary hover:text-accent-cyan uppercase tracking-widest transition-colors">Support_Logs</Link>
-            <Link href="/contact" className="text-[9px] text-text-tertiary hover:text-accent-cyan uppercase tracking-widest transition-colors">Direct_Uplink</Link>
-            <Link href="/conditions" className="text-[9px] text-text-tertiary hover:text-accent-cyan uppercase tracking-widest transition-colors">Legal_Protocols</Link>
+            <Link href="/docs" className="text-[9px] text-text-tertiary hover:text-accent-cyan uppercase tracking-widest transition-colors">Support</Link>
+            <a href="mailto:contact@eventflow.pro" className="text-[9px] text-text-tertiary hover:text-accent-cyan uppercase tracking-widest transition-colors">Contact</a>
+            <Link href="/about" className="text-[9px] text-text-tertiary hover:text-accent-cyan uppercase tracking-widest transition-colors">À propos</Link>
           </div>
         </div>
       </footer>

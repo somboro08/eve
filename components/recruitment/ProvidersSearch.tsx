@@ -207,7 +207,7 @@ export default function ProvidersSearch({
                 return (
                   <Link
                     key={page}
-                    href={`/events/${eventId}/recruitment/providers?${newSearchParams.toString()}`}
+                    href={`/recruitment/marketplace?tab=providers&${newSearchParams.toString()}`}
                     className={`px-3 py-2 text-sm font-medium rounded-lg ${ 
                       currentPage === page
                         ? 'bg-orange-600 text-white'

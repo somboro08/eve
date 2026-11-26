@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { 
   Ticket, CreditCard, Plus, Trash2, 
   Edit2, CheckCircle, XCircle, 
@@ -13,6 +14,24 @@ export default function TicketsPaymentsPage() {
   const [ticketTypes, setTicketTypes] = useState<any[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const refreshPaymentMethods = async () => {
+    const response = await fetch(`/api/events/${id}/edit/payment-methods`);
+    if (response.ok) setPaymentMethods(await response.json());
+  };
+
+  const togglePaymentMethod = async (method: any) => {
+    const nextEnabled = !method.isEnabled;
+    setPaymentMethods((current) => current.map((item) =>
+      item.id === method.id ? { ...item, isEnabled: nextEnabled } : item
+    ));
+    const response = await fetch(`/api/payment-methods/${method.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: method.name, isEnabled: nextEnabled }),
+    });
+    if (!response.ok) await refreshPaymentMethods();
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -60,9 +79,9 @@ export default function TicketsPaymentsPage() {
                  <Ticket className="h-4 w-4 mr-2" />
                  Types de billets
               </h3>
-              <button className="text-text-info text-xs font-medium flex items-center hover:bg-background-secondary px-3 py-1.5 rounded-md transition-colors border-px-05 border-transparent hover:border-border-tertiary">
+              <Link href={`/events/${id}/edit/ticket-types`} className="text-text-info text-xs font-medium flex items-center hover:bg-background-secondary px-3 py-1.5 rounded-md transition-colors border-px-05 border-transparent hover:border-border-tertiary">
                  <Plus className="h-3.5 w-3.5 mr-1.5" /> Nouveau billet
-              </button>
+              </Link>
            </div>
            
            <div className="grid gap-4">
@@ -87,12 +106,12 @@ export default function TicketsPaymentsPage() {
                         </div>
                      </div>
                      <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button className="p-2 text-text-tertiary hover:text-text-info hover:bg-background-secondary rounded-md transition-colors">
+                        <Link href={`/events/${id}/edit/ticket-types`} className="p-2 text-text-tertiary hover:text-text-info hover:bg-background-secondary rounded-md transition-colors">
                            <Edit2 className="h-4 w-4" />
-                        </button>
-                        <button className="p-2 text-text-tertiary hover:text-text-danger hover:bg-background-danger/10 rounded-md transition-colors">
+                        </Link>
+                        <Link href={`/events/${id}/edit/ticket-types`} className="p-2 text-text-tertiary hover:text-text-danger hover:bg-background-danger/10 rounded-md transition-colors">
                            <Trash2 className="h-4 w-4" />
-                        </button>
+                        </Link>
                      </div>
                   </div>
                 ))
@@ -116,7 +135,7 @@ export default function TicketsPaymentsPage() {
                          <span className={`text-sm font-medium ${method.isEnabled ? 'text-text-primary' : 'text-text-tertiary'}`}>{method.name}</span>
                       </div>
                       <button 
-                        onClick={() => {}}
+                        onClick={() => togglePaymentMethod(method)}
                         className={`w-9 h-5 rounded-full transition-all relative ${method.isEnabled ? 'bg-text-success' : 'bg-border-tertiary'}`}
                       >
                         <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${method.isEnabled ? 'left-5' : 'left-1'}`}></div>
@@ -127,9 +146,9 @@ export default function TicketsPaymentsPage() {
                  )}
               </div>
               <div className="p-3 bg-background-secondary border-t-px-05 border-t-border-tertiary">
-                 <button className="w-full py-2 text-xs font-medium text-text-secondary hover:text-text-info flex items-center justify-center transition-colors">
+                 <Link href={`/events/${id}/edit/payment-methods`} className="w-full py-2 text-xs font-medium text-text-secondary hover:text-text-info flex items-center justify-center transition-colors">
                     <Plus className="h-3.5 w-3.5 mr-1.5" /> Ajouter une méthode
-                 </button>
+                 </Link>
               </div>
            </div>
            

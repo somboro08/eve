@@ -219,7 +219,7 @@ export default function SponsorsSearch({
                 return (
                   <Link
                     key={page}
-                    href={`/events/${eventId}/recruitment/sponsors?${newSearchParams.toString()}`}
+                    href={`/recruitment/marketplace?tab=sponsors&${newSearchParams.toString()}`}
                     className={`px-3 py-2 text-sm font-medium rounded-lg ${
                       currentPage === page
                         ? 'bg-green-600 text-white'
@@ -248,7 +248,7 @@ export default function SponsorsSearch({
             </p>
             <div className="mt-6">
               <Link
-                href={`/events/${eventId}/recruitment/sponsors/search`}
+                href="/recruitment/marketplace?tab=sponsors"
                 className="inline-flex items-center px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
               >
                 Recherche avancée

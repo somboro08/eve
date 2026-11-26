@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import toast from 'react-hot-toast';
 import { 
   Briefcase, 
   Users, 
@@ -18,7 +20,9 @@ import {
   Zap,
   Layout,
   ChevronRight,
-  Plus
+  Plus,
+  ExternalLink,
+  Search
 } from 'lucide-react';
 
 export default function ProfessionalHubPage() {
@@ -28,6 +32,7 @@ export default function ProfessionalHubPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('settings'); // 'settings' | 'talent' | 'provider' | 'sponsor'
+  const [newTag, setNewTag] = useState('');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -42,9 +47,10 @@ export default function ProfessionalHubPage() {
     listAsSponsor: false,
     skills: [] as string[],
     servicesOffered: [] as string[],
+    experienceYears: 0,
     companyName: '',
+    companyWebsite: '',
     industry: '',
-    website: '',
     minSponsorshipAmount: 0
   });
 
@@ -60,19 +66,23 @@ export default function ProfessionalHubPage() {
     setLoading(true);
     try {
       const res = await fetch('/api/recruitment/marketplace-profile');
-      if (res.ok) {
-        const data = await res.json();
-        if (data) {
-          setFormData({
-            ...formData,
-            ...data,
-            skills: data.skills || [],
-            servicesOffered: data.servicesOffered || []
-          });
-        }
+      if (!res.ok) {
+        throw new Error(`Chargement impossible (${res.status})`);
+      }
+      const data = await res.json();
+      if (data) {
+        setFormData((prev) => ({
+          ...prev,
+          ...data,
+          skills: data.skills || [],
+          servicesOffered: data.servicesOffered || [],
+          experienceYears: data.experienceYears ?? 0,
+          minSponsorshipAmount: data.minSponsorshipAmount ?? 0,
+        }));
       }
     } catch (err) {
       console.error(err);
+      toast.error("Impossible de charger votre profil. Réessayez.");
     } finally {
       setLoading(false);
     }
@@ -86,11 +96,20 @@ export default function ProfessionalHubPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       });
-      if (res.ok) {
-        alert("Profil mis à jour avec succès !");
+      if (!res.ok) {
+        throw new Error(`Enregistrement impossible (${res.status})`);
       }
+      const saved = await res.json();
+      setFormData((prev) => ({
+        ...prev,
+        ...saved,
+        skills: saved.skills || prev.skills,
+        servicesOffered: saved.servicesOffered || prev.servicesOffered,
+      }));
+      toast.success("Profil mis à jour. Vos annonces marketplace sont synchronisées.");
     } catch (err) {
       console.error(err);
+      toast.error("L'enregistrement a échoué. Vérifiez vos informations et réessayez.");
     } finally {
       setSaving(false);
     }
@@ -114,14 +133,23 @@ export default function ProfessionalHubPage() {
             </button>
             <h1 className="text-lg font-bold tracking-tight">Mon Espace Professionnel</h1>
           </div>
-          <button 
-            onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all shadow-sm shadow-blue-100 disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save size={18} />}
-            {saving ? "Enregistrement..." : "Enregistrer"}
-          </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/recruitment/marketplace"
+              className="hidden sm:flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"
+            >
+              <Search size={18} />
+              Marketplace
+            </Link>
+            <button 
+              onClick={handleSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all shadow-sm shadow-blue-100 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save size={18} />}
+              {saving ? "Enregistrement..." : "Enregistrer"}
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -161,6 +189,19 @@ export default function ProfessionalHubPage() {
               <p className="text-green-600 font-serif text-xs leading-relaxed">
                 Les profils complets reçoivent 4x plus de propositions de recrutement de la part des organisateurs.
               </p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-3">
+              <h3 className="text-sm font-bold text-blue-900">Votre présence publique</h3>
+              <p className="text-[11px] text-blue-700/80 leading-relaxed">
+                Chaque rôle activé crée une annonce visible dans la marketplace correspondante.
+              </p>
+              <Link
+                href="/recruitment/marketplace?tab=talent"
+                className="inline-flex items-center gap-2 text-xs font-bold text-blue-600 hover:text-blue-700"
+              >
+                Explorer la marketplace <ExternalLink size={14} />
+              </Link>
             </div>
           </aside>
 
@@ -258,6 +299,18 @@ export default function ProfessionalHubPage() {
                       <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     </div>
                   </div>
+                  {activeTab === 'talent' && (
+                    <div className="space-y-2 sm:col-span-2">
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Années d'expérience</label>
+                      <input 
+                        type="number"
+                        min={0}
+                        value={formData.experienceYears}
+                        onChange={(e) => setFormData(prev => ({ ...prev, experienceYears: Number(e.target.value) }))}
+                        className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl text-sm focus:border-blue-200 outline-none transition-all"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-4">
@@ -266,23 +319,54 @@ export default function ProfessionalHubPage() {
                     {(activeTab === 'talent' ? formData.skills : formData.servicesOffered).map((skill, i) => (
                       <span key={i} className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold flex items-center gap-2">
                         {skill}
-                        <button onClick={() => {
-                          const key = activeTab === 'talent' ? 'skills' : 'servicesOffered';
-                          setFormData(prev => ({ ...prev, [key]: prev[key].filter((_, idx) => idx !== i) }));
-                        }}>&times;</button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const key = activeTab === 'talent' ? 'skills' : 'servicesOffered';
+                            setFormData(prev => ({ ...prev, [key]: prev[key].filter((_, idx) => idx !== i) }));
+                          }}
+                          aria-label={`Retirer ${skill}`}
+                        >
+                          &times;
+                        </button>
                       </span>
                     ))}
-                    <button 
-                      onClick={() => {
-                        const val = prompt("Nouvelle entrée :");
-                        if (val) {
-                          const key = activeTab === 'talent' ? 'skills' : 'servicesOffered';
-                          setFormData(prev => ({ ...prev, [key]: [...prev[key], val] }));
-                        }
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newTag}
+                      onChange={(e) => setNewTag(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter') return;
+                        e.preventDefault();
+                        const val = newTag.trim();
+                        if (!val) return;
+                        const key = activeTab === 'talent' ? 'skills' : 'servicesOffered';
+                        setFormData(prev => ({
+                          ...prev,
+                          [key]: prev[key].includes(val) ? prev[key] : [...prev[key], val],
+                        }));
+                        setNewTag('');
                       }}
-                      className="px-3 py-1.5 border border-dashed border-gray-200 rounded-lg text-xs text-gray-400 hover:border-blue-200 hover:text-blue-600 transition-all"
+                      placeholder={activeTab === 'talent' ? 'Ex: Photographie' : 'Ex: Traiteur'}
+                      className="flex-1 px-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm focus:border-blue-200 outline-none transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = newTag.trim();
+                        if (!val) return;
+                        const key = activeTab === 'talent' ? 'skills' : 'servicesOffered';
+                        setFormData(prev => ({
+                          ...prev,
+                          [key]: prev[key].includes(val) ? prev[key] : [...prev[key], val],
+                        }));
+                        setNewTag('');
+                      }}
+                      className="px-4 py-3 bg-white border border-gray-200 rounded-2xl text-xs font-bold text-gray-600 hover:border-blue-200 hover:text-blue-600 transition-all flex items-center gap-1.5"
                     >
-                      + Ajouter
+                      <Plus size={14} /> Ajouter
                     </button>
                   </div>
                 </div>
@@ -303,6 +387,16 @@ export default function ProfessionalHubPage() {
                       type="text" 
                       value={formData.companyName}
                       onChange={(e) => setFormData(prev => ({ ...prev, companyName: e.target.value }))}
+                      className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl text-sm focus:border-blue-200 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Site web de l'entreprise</label>
+                    <input 
+                      type="url" 
+                      value={formData.companyWebsite}
+                      onChange={(e) => setFormData(prev => ({ ...prev, companyWebsite: e.target.value }))}
+                      placeholder="https://..."
                       className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl text-sm focus:border-blue-200 outline-none"
                     />
                   </div>

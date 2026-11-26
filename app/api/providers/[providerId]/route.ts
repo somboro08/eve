@@ -4,7 +4,8 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from "@/lib/prisma";
 
 // Helper function to check if the user is the organizer of the event
-async function checkOrganizerAuthorization(eventId: string, userId: string) {
+async function checkOrganizerAuthorization(eventId: string | null, userId: string) {
+  if (!eventId) return false;
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     select: { organizerId: true },
@@ -53,7 +54,7 @@ export async function PUT(
 
     const updatedProvider = await prisma.provider.update({
       where: { id: providerId },
-      data: { name, service },
+      data: { name, serviceType: [service] },
     });
 
     return NextResponse.json(updatedProvider, { status: 200 });

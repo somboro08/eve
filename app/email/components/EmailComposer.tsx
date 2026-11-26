@@ -1,33 +1,86 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Event, Participant } from '../types';
-import { Paperclip, Link, Send, User, X } from 'lucide-react';
+import { Paperclip, Link, Send, User, X, FileText } from 'lucide-react';
+
+export interface EmailDraft {
+  subject: string;
+  content: string;
+  attachments: string[];
+  links: string[];
+  category: 'notification' | 'reminder' | 'marketing';
+}
+
+export interface ComposerSeed {
+  key: string;
+  subject: string;
+  content: string;
+  links?: string[];
+  attachments?: string[];
+  category?: 'notification' | 'reminder' | 'marketing';
+}
 
 interface EmailComposerProps {
   event: Event;
   selectedParticipants: Participant[];
   externalRecipients: { name: string; email: string }[];
-  onSend: (emailData: any) => void;
+  onSend: (emailData: EmailDraft) => Promise<{ ok: boolean; message?: string }>;
+  onSaveDraft: (emailData: EmailDraft) => Promise<{ ok: boolean; message?: string }>;
   onRemoveParticipant: (participantId: string) => void;
   onRemoveExternalRecipient: (email: string) => void;
+  seed?: ComposerSeed | null;
 }
 
-export default function EmailComposer({ 
-  event, 
-  selectedParticipants, 
+const CATEGORY_OPTIONS: { value: EmailDraft['category']; label: string }[] = [
+  { value: 'notification', label: 'Notification' },
+  { value: 'reminder', label: 'Rappel' },
+  { value: 'marketing', label: 'Marketing' },
+];
+
+function fileNameFromUrl(url: string) {
+  try {
+    return decodeURIComponent(url.split('/').pop() || url);
+  } catch {
+    return url;
+  }
+}
+
+export default function EmailComposer({
+  event,
+  selectedParticipants,
   externalRecipients,
   onSend,
+  onSaveDraft,
   onRemoveParticipant,
-  onRemoveExternalRecipient
+  onRemoveExternalRecipient,
+  seed,
 }: EmailComposerProps) {
   const [subject, setSubject] = useState(`Mise à jour - ${event.title}`);
   const [content, setContent] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
   const [links, setLinks] = useState<string[]>(['']);
+  const [category, setCategory] = useState<EmailDraft['category']>('notification');
   const [isLoading, setIsLoading] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const totalRecipients = selectedParticipants.length + externalRecipients.length;
+
+  useEffect(() => {
+    setSubject(`Mise à jour - ${event.title}`);
+  }, [event.id, event.title]);
+
+  useEffect(() => {
+    if (!seed) return;
+    setSubject(seed.subject);
+    setContent(seed.content);
+    setLinks(seed.links && seed.links.length > 0 ? seed.links : ['']);
+    setAttachments(seed.attachments ?? []);
+    setCategory(seed.category ?? 'notification');
+  }, [seed?.key]);
 
   const handleAddLink = () => {
     setLinks([...links, '']);
@@ -36,29 +89,79 @@ export default function EmailComposer({
   const handleLinkChange = (index: number, value: string) => {
     const newLinks = [...links];
     newLinks[index] = value;
-    setLinks(newLinks.filter(link => link || index === 0));
+    setLinks(newLinks.filter((link, linkIndex) => link || linkIndex === 0));
   };
 
-  const handleSubmit = () => {
+  const handleFileUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setIsUploading(true);
+    try {
+      for (const file of Array.from(files)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.url) {
+          throw new Error(data.error || `Téléversement impossible pour ${file.name}.`);
+        }
+        const absoluteUrl = String(data.url).startsWith('http')
+          ? data.url
+          : `${window.location.origin}${data.url}`;
+        setAttachments((current) => [...current, absoluteUrl]);
+      }
+      toast.success('Pièce(s) jointe(s) ajoutée(s).');
+    } catch (uploadError: any) {
+      toast.error(uploadError?.message || 'Téléversement impossible.');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const buildDraft = (): EmailDraft => ({
+    subject: subject.trim(),
+    content: content.trim(),
+    attachments,
+    links: links.filter((link) => link.trim()),
+    category,
+  });
+
+  const validate = () => {
     if (!subject.trim() || !content.trim()) {
-      alert('Veuillez remplir le sujet et le contenu');
-      return;
+      toast.error('Veuillez renseigner le sujet et le contenu.');
+      return false;
     }
-
     if (totalRecipients === 0) {
-      alert('Veuillez sélectionner au moins un destinataire');
+      toast.error('Veuillez sélectionner au moins un destinataire.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async () => {
+    if (!validate() || isLoading) return;
+    setIsLoading(true);
+    try {
+      const result = await onSend(buildDraft());
+      if (result.ok) {
+        setContent('');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    if (!subject.trim() || !content.trim()) {
+      toast.error('Renseignez le sujet et le contenu avant d’enregistrer.');
       return;
     }
-
-    setIsLoading(true);
-    onSend({
-      subject,
-      content,
-      attachments,
-      links: links.filter(link => link.trim()),
-    });
-
-    setTimeout(() => setIsLoading(false), 1000);
+    setIsSavingDraft(true);
+    try {
+      await onSaveDraft(buildDraft());
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
 
   return (
@@ -73,16 +176,27 @@ export default function EmailComposer({
 
       {/* Destinataires */}
       <div className="px-6 py-4 border-b border-gray-200 bg-blue-50">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center">
             <User className="w-5 h-5 text-blue-600 mr-2" />
-            <span className="text-sm font-cabin font-medium text-gray-700">Destinataires:</span>
+            <span className="text-sm font-cabin font-medium text-gray-700">Destinataires :</span>
             <span className="ml-2 text-sm text-blue-700 font-cabin font-semibold">
-              {totalRecipients} destinataire(s) sélectionné(s)
+              {totalRecipients} sélectionné(s)
             </span>
           </div>
+          <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value as EmailDraft['category'])}
+            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+          >
+            {CATEGORY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
-        
+
         <div className="flex flex-wrap gap-2">
           {selectedParticipants.map((participant) => (
             <div
@@ -119,11 +233,9 @@ export default function EmailComposer({
               </button>
             </div>
           ))}
-          
+
           {totalRecipients === 0 && (
-            <div className="text-sm text-gray-500 italic">
-              Aucun destinataire sélectionné.
-            </div>
+            <div className="text-sm text-gray-500 italic">Aucun destinataire sélectionné.</div>
           )}
         </div>
       </div>
@@ -133,7 +245,7 @@ export default function EmailComposer({
         {/* Sujet */}
         <div>
           <label className="block text-sm font-cabin font-medium text-gray-700 mb-2">
-            Sujet de l'email *
+            Sujet de l&apos;email *
           </label>
           <input
             type="text"
@@ -165,17 +277,31 @@ export default function EmailComposer({
               <Paperclip className="w-4 h-4 mr-2" />
               Pièces jointes
             </label>
-            <button className="text-sm text-blue-600 hover:text-blue-800 font-medium">
-              + Ajouter un fichier
-            </button>
+            <label className="text-sm text-blue-600 hover:text-blue-800 font-medium cursor-pointer">
+              {isUploading ? 'Téléversement...' : '+ Ajouter un fichier'}
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+                onChange={(event) => handleFileUpload(event.target.files)}
+              />
+            </label>
           </div>
-          
+
           {attachments.length > 0 ? (
             <div className="space-y-2">
               {attachments.map((file, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <span className="text-sm text-gray-700">{file}</span>
-                  <button className="text-red-500 hover:text-red-700">
+                <div key={`${file}-${index}`} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <span className="flex items-center gap-2 text-sm text-gray-700 min-w-0">
+                    <FileText className="w-4 h-4 shrink-0 text-gray-500" />
+                    <span className="truncate">{fileNameFromUrl(file)}</span>
+                  </span>
+                  <button
+                    onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}
+                    className="text-red-500 hover:text-red-700"
+                  >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -185,9 +311,9 @@ export default function EmailComposer({
             <div className="text-center py-6 border-2 border-dashed border-gray-300 rounded-lg">
               <Paperclip className="w-8 h-8 text-gray-400 mx-auto mb-2" />
               <p className="text-sm text-gray-600">
-                Glissez-déposez des fichiers ou cliquez pour télécharger
+                Ajoutez des fichiers depuis votre ordinateur
               </p>
-              <p className="text-xs text-gray-500 mt-1">PDF, Word, Excel, Images (max. 10MB)</p>
+              <p className="text-xs text-gray-500 mt-1">PDF, Word, Excel, Images</p>
             </div>
           )}
         </div>
@@ -206,7 +332,7 @@ export default function EmailComposer({
               + Ajouter un lien
             </button>
           </div>
-          
+
           <div className="space-y-3">
             {links.map((link, index) => (
               <div key={index} className="flex items-center">
@@ -231,9 +357,13 @@ export default function EmailComposer({
         </div>
 
         {/* Actions */}
-        <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
-          <button className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
-            Enregistrer comme brouillon
+        <div className="flex flex-wrap justify-end gap-3 pt-6 border-t border-gray-200">
+          <button
+            onClick={handleSaveDraft}
+            disabled={isSavingDraft || isLoading}
+            className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+          >
+            {isSavingDraft ? 'Enregistrement...' : 'Enregistrer comme brouillon'}
           </button>
           <button
             onClick={handleSubmit}
@@ -248,7 +378,7 @@ export default function EmailComposer({
             ) : (
               <>
                 <Send className="w-5 h-5 mr-2" />
-                Envoyer l'email
+                Envoyer l&apos;email
               </>
             )}
           </button>

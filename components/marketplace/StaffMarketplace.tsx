@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { StaffWithDetails } from '@/app/types';
-import { StarIcon, ClockIcon, CurrencyEuroIcon, MapPinIcon, UserPlusIcon } from '@heroicons/react/24/outline';
+import { StarIcon, ClockIcon, CurrencyEuroIcon, MapPinIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
 import { useRouter, useSearchParams } from 'next/navigation';
 import StaffMarketplaceFilters from './StaffMarketplaceFilters';
 
@@ -221,19 +221,20 @@ export default function StaffMarketplace({}: StaffMarketplaceProps) {
                   </div>
 
                   {/* Actions */}
-                  <div className="bg-gray-50 px-6 py-4 border-t flex justify-between items-center">
-                    <Link
-                      href={`/marketplace/staff/${person?.id || ''}`}
-                      className="text-sm font-medium text-blue-600 hover:text-blue-800"
-                    >
-                      Voir profil complet →
-                    </Link>
-                    <button
-                      className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                    >
-                      <UserPlusIcon className="w-4 h-4 mr-2 inline-block" />
-                      Contacter
-                    </button>
+                  <div className="bg-gray-50 px-6 py-4 border-t flex justify-end items-center">
+                    {person.user?.email || person.email ? (
+                      <a
+                        href={`mailto:${person.user?.email || person.email}?subject=${encodeURIComponent(
+                          `Opportunité de collaboration — ${person.role}`
+                        )}`}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                      >
+                        <EnvelopeIcon className="w-4 h-4" />
+                        Contacter par e-mail
+                      </a>
+                    ) : (
+                      <span className="text-xs text-gray-400">Coordonnées non renseignées</span>
+                    )}
                   </div>
                 </div>
               ))}

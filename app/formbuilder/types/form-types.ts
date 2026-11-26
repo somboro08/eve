@@ -132,6 +132,8 @@ export interface FormIntro {
 export interface FormConfig {
   id: string;
   title: string; // NEW: Explicit title
+  description?: string;
+  logo?: string;
   header: HeaderElement[];
   intro: FormIntro; // NEW: Section 0
   theme: 'modern' | 'glass' | 'neo' | 'minimal' | 'cyber'; // NEW: 5 themes
@@ -190,4 +192,5 @@ export type ToolboxItem = {
   category: 'basic' | 'advanced' | 'layout' | 'special';
   description: string;
   defaultConfig: Partial<FormField>;
+  color?: string;
 };

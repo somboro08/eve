@@ -35,7 +35,7 @@ export async function PUT(
   }
 
   try {
-    const existingSpeaker = await prisma.speaker.findUnique({
+    const existingSpeaker = await prisma.eventSpeaker.findUnique({
       where: { id: speakerId },
       select: { eventId: true },
     });
@@ -51,9 +51,9 @@ export async function PUT(
       );
     }
 
-    const updatedSpeaker = await prisma.speaker.update({
+    const updatedSpeaker = await prisma.eventSpeaker.update({
       where: { id: speakerId },
-      data: { name, topic },
+      data: { topic },
     });
 
     return NextResponse.json(updatedSpeaker, { status: 200 });
@@ -81,7 +81,7 @@ export async function DELETE(
   const { speakerId } = resolvedParams;
 
   try {
-    const existingSpeaker = await prisma.speaker.findUnique({
+    const existingSpeaker = await prisma.eventSpeaker.findUnique({
       where: { id: speakerId },
       select: { eventId: true },
     });
@@ -97,7 +97,7 @@ export async function DELETE(
       );
     }
 
-    await prisma.speaker.delete({
+    await prisma.eventSpeaker.delete({
       where: { id: speakerId },
     });
 

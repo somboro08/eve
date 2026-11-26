@@ -23,7 +23,9 @@ import {
   List as ListIcon,
   Trash2,
   Send,
-  Loader2
+  Loader2,
+  Settings,
+  FileText
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -183,7 +185,7 @@ export default function CampaignDashboardPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-                <span className="cursor-pointer hover:text-blue-600" onClick={() => router.push('/recruitment')}>Recrutement</span>
+                <span className="cursor-pointer hover:text-blue-600" onClick={() => router.push('/recruitment/campaigns')}>Recrutement</span>
                 <ChevronRight className="w-4 h-4" />
                 <span className="font-medium text-gray-900">Dashboard Campagne</span>
               </div>

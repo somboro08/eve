@@ -130,13 +130,13 @@ export default async function RecruitmentPage({ params }: PageProps) {
             </h3>
             <div className="space-y-4">
               {[
-                { label: "Acquire_Task_Force", href: "staff/search", icon: Users, color: "text-accent-purple" },
-                { label: "Locate_Mission_Patrons", href: "sponsors/search", icon: Building2, color: "text-accent-cyan" },
-                { label: "Logistics_Provisioning", href: "providers/search", icon: Wrench, color: "text-accent-orange" },
+                { label: "Acquire_Task_Force", href: "/recruitment/marketplace?tab=staff", icon: Users, color: "text-accent-purple" },
+                { label: "Locate_Mission_Patrons", href: "/recruitment/marketplace?tab=sponsors", icon: Building2, color: "text-accent-cyan" },
+                { label: "Logistics_Provisioning", href: "/recruitment/marketplace?tab=providers", icon: Wrench, color: "text-accent-orange" },
               ].map((action, i) => (
                 <Link
                   key={i}
-                  href={`/events/${eventId}/recruitment/${action.href}`}
+                  href={action.href}
                   className="flex items-center justify-between p-4 border border-[#2a2a35] bg-[#0a0a0f] rounded-sm hover:border-text-secondary transition-all group/link"
                 >
                   <div className="flex items-center gap-4">

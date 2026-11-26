@@ -102,7 +102,7 @@ export default function DocsPage() {
 
       {/* Categories Grid */}
       <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '3rem 1.5rem' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '1.5rem' }}>
           {DOCS_CATEGORIES.map((cat, idx) => (
             <div 
               key={idx} 
@@ -166,7 +166,7 @@ export default function DocsPage() {
         </div>
 
         {/* Quick Help Footer */}
-        <section style={{ marginTop: '4rem', paddingTop: '3rem', borderTop: '0.5px solid var(--color-border-tertiary)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
+        <section style={{ marginTop: '4rem', paddingTop: '3rem', borderTop: '0.5px solid var(--color-border-tertiary)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '2rem' }}>
           <div style={{ display: 'flex', gap: '1rem' }}>
             <div style={{ padding: '0.75rem', background: 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)', width: 'fit-content', height: 'fit-content' }}>
               <HelpCircle size={20} color="var(--color-text-info)" strokeWidth={1.5} />

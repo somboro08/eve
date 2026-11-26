@@ -189,7 +189,7 @@ export default function StaffSearch({
                 return (
                   <Link
                     key={page}
-                    href={`/events/${eventId}/recruitment/staff?${newSearchParams.toString()}`}
+                    href={`/recruitment/marketplace?tab=staff&${newSearchParams.toString()}`}
                     className={`px-3 py-2 text-sm font-medium rounded-lg ${
                       currentPage === page
                         ? 'bg-blue-600 text-white'

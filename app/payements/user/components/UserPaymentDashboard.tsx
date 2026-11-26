@@ -10,8 +10,7 @@ interface UserPaymentDashboardProps {
   selectedPayments: string[];
   onSelectPayment: (paymentId: string) => void;
   onSelectAll: () => void;
-  onPaymentSuccess: (paymentId: string) => void;
-  onPaymentPartial: (paymentId: string, paidAmount: number) => void;
+  onPay: (paymentId: string, amount: number, methodType: string) => Promise<boolean>;
 }
 
 export default function UserPaymentDashboard({
@@ -19,8 +18,7 @@ export default function UserPaymentDashboard({
   selectedPayments,
   onSelectPayment,
   onSelectAll,
-  onPaymentSuccess,
-  onPaymentPartial,
+  onPay,
 }: UserPaymentDashboardProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState<'all' | 'event' | 'training' | 'workshop'>('all');
@@ -129,8 +127,7 @@ export default function UserPaymentDashboard({
               payment={payment}
               isSelected={selectedPayments.includes(payment.id)}
               onSelect={() => onSelectPayment(payment.id)}
-              onPaymentSuccess={() => onPaymentSuccess(payment.id)}
-              onPaymentPartial={(amount) => onPaymentPartial(payment.id, amount)}
+              onPay={onPay}
             />
           ))
         ) : (

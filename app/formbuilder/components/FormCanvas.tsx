@@ -174,7 +174,7 @@ export default function FormCanvas({
   };
 
   return (
-    <div style={{ h: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
       
       <div style={{ 
         width: '100%', 
@@ -328,4 +328,3 @@ export default function FormCanvas({
     </div>
   );
 }
-

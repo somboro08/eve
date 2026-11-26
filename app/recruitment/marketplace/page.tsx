@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import TalentMarketplace from '@/app/recruitment/marketplace/TalentMarketplace';
 import ProviderMarketplace from '@/components/marketplace/ProviderMarketplace';
 import SponsorMarketplace from '@/components/marketplace/SponsorMarketplace';
@@ -10,7 +11,29 @@ import { Users, Briefcase, Heart, Star, LayoutGrid, Search, Filter } from 'lucid
 type MarketplaceTab = 'talent' | 'providers' | 'sponsors' | 'staff';
 
 export default function RecruitmentMarketplacePage() {
-  const [activeTab, setActiveTab] = useState<MarketplaceTab>('talent');
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center text-gray-500">Chargement du marketplace...</div>}>
+      <RecruitmentMarketplaceContent />
+    </Suspense>
+  );
+}
+
+function RecruitmentMarketplaceContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get('tab') as MarketplaceTab | null;
+  const [activeTab, setActiveTab] = useState<MarketplaceTab>(
+    requestedTab && ['talent', 'providers', 'sponsors', 'staff'].includes(requestedTab)
+      ? requestedTab
+      : 'talent'
+  );
+
+  useEffect(() => {
+    const next = searchParams.get('tab') as MarketplaceTab | null;
+    if (next && ['talent', 'providers', 'sponsors', 'staff'].includes(next)) {
+      setActiveTab(next);
+    }
+  }, [searchParams]);
 
   const tabs = [
     { id: 'talent', label: 'Talents (Staff)', icon: Users, desc: 'Recrutez pour vos événements' },
@@ -40,7 +63,10 @@ export default function RecruitmentMarketplacePage() {
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as MarketplaceTab)}
+              onClick={() => {
+                setActiveTab(tab.id as MarketplaceTab);
+                router.replace(`/recruitment/marketplace?tab=${tab.id}`, { scroll: false });
+              }}
               className={`flex items-center gap-3 h-full px-6 border-b-2 transition-all text-sm font-semibold whitespace-nowrap ${
                 activeTab === tab.id
                   ? 'border-blue-600 text-blue-600 bg-blue-50/50'

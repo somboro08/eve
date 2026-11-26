@@ -9,7 +9,7 @@ interface PaymentHistoryProps {
 }
 
 export default function PaymentHistory({ transactions }: PaymentHistoryProps) {
-  const [selectedPeriod, setSelectedPeriod] = useState<'all' | 'month' | 'quarter' | 'year'>('month');
+  const [selectedPeriod, setSelectedPeriod] = useState<'all' | 'month' | 'quarter' | 'year'>('all');
   const [expandedTransaction, setExpandedTransaction] = useState<string | null>(null);
 
   const periods = [
@@ -57,6 +57,30 @@ export default function PaymentHistory({ transactions }: PaymentHistoryProps) {
     return method.type;
   };
 
+  const exportCsv = () => {
+    const rows = [
+      ['Date', 'Description', 'Référence', 'Montant', 'Devise', 'Statut'],
+      ...filteredTransactions.map((transaction) => [
+        new Date(transaction.transactionDate).toLocaleDateString('fr-FR'),
+        transaction.description,
+        transaction.reference,
+        String(transaction.amount),
+        transaction.currency,
+        transaction.status,
+      ]),
+    ];
+    const csv = rows
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200">
       {/* Header */}
@@ -68,7 +92,11 @@ export default function PaymentHistory({ transactions }: PaymentHistoryProps) {
               Consultez l'historique de toutes vos transactions
             </p>
           </div>
-          <button className="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+          <button
+            onClick={exportCsv}
+            disabled={filteredTransactions.length === 0}
+            className="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+          >
             <Download className="w-5 h-5 mr-2" />
             Exporter
           </button>

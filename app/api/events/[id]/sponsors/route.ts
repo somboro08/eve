@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest, context: RouteParams) {
     return NextResponse.json(newEventSponsor, { status: 201 });
 
   } catch (error) {
-    if (error instanceof prisma.Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         return NextResponse.json({ message: "This sponsor is already part of the event." }, { status: 409 });
     }
     console.error("Error adding sponsor:", error);

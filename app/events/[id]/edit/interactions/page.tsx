@@ -37,6 +37,7 @@ export default function InteractionsManagementPage() {
   const [showConfigOverlay, setShowConfigOverlay] = useState(false);
   const [selectedType, setSelectedType] = useState<InteractionType | null>(null);
   const [activeStep, setActiveStep] = useState<"CONFIG" | "BUILDER">("CONFIG");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   // Activity Configuration
   const [activityConfig, setConfig] = useState({

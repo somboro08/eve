@@ -40,8 +40,9 @@ export async function GET(request: NextRequest) {
       where.budgetRange = budgetRange;
     }
 
-    // Exclude sponsors already assigned to an event
+    // Exclude sponsors already assigned to an event, and hidden listings
     where.eventId = null;
+    where.isListed = true;
 
     const pageNumber = parseInt(page);
     const pageSize = 12;
@@ -55,12 +56,14 @@ export async function GET(request: NextRequest) {
           name: true,
           company: true,
           description: true,
+          email: true,
           companySize: true,
           budgetRange: true,
           industries: true,
           website: true,
           logoUrl: true,
           eventId: true, // Should be null for marketplace
+          user: { select: { email: true } },
         },
         orderBy: { createdAt: 'desc' }, // Or another relevant field
         skip,
@@ -71,10 +74,10 @@ export async function GET(request: NextRequest) {
 
     // Popular industries for suggestions (global)
     const popularIndustries = await prisma.$queryRaw<Array<{ industry: string; count: number }>>`
-      SELECT UNNEST(industries) as industry, COUNT(*) as count
+      SELECT UNNEST(industries) as industry, COUNT(*)::int as count
       FROM "Sponsor"
-      WHERE "eventId" IS NULL
-      GROUP BY industry
+      WHERE "eventId" IS NULL AND "isListed" = true
+      GROUP BY 1
       ORDER BY count DESC
       LIMIT 10
     `;

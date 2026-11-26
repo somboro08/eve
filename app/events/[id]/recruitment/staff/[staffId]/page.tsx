@@ -7,6 +7,7 @@ import prisma from '@/lib/prisma';
 import StaffProfile from '@/components/recruitment/StaffProfile';
 import StaffPortfolio from '@/components/recruitment/StaffPortfolio';
 import StaffReviews from '@/components/recruitment/StaffReviews';
+import RecruitmentRequestButton from '@/components/recruitment/RecruitmentRequestButton';
 
 interface PageProps {
   params: Promise<{ id: string; staffId: string }>;
@@ -160,12 +161,13 @@ export default async function StaffProfilePage({ params }: PageProps) {
                           existingRequest.status === 'ACCEPTED' ? 'acceptée' : 'refusée'}
                 </div>
               ) : (
-                <Link
-                  href={`/events/${eventId}/recruitment/staff/${staffId}/request`}
+                <RecruitmentRequestButton
+                  eventId={eventId}
+                  targetType="STAFF"
+                  targetId={staffId}
+                  targetName={staff.name}
                   className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-                >
-                  Envoyer une demande de recrutement
-                </Link>
+                />
               )}
             </div>
           </div>
@@ -257,7 +259,7 @@ export default async function StaffProfilePage({ params }: PageProps) {
                     <div className="flex items-center gap-3 mt-2">
                       <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
                         <span className="font-semibold text-gray-600">
-                          {staff.event.organizer.name.charAt(0)}
+                          {(staff.event.organizer.name || '?').charAt(0)}
                         </span>
                       </div>
                       <div>

@@ -21,8 +21,7 @@ interface PaymentCardsProps {
   payment: UserPaymentItem;
   isSelected: boolean;
   onSelect: () => void;
-  onPaymentSuccess: () => void;
-  onPaymentPartial: (amount: number) => void;
+  onPay: (paymentId: string, amount: number, methodType: string) => Promise<boolean>;
 }
 
 const paymentMethodIcons = {
@@ -31,19 +30,20 @@ const paymentMethodIcons = {
   'credit_card': CreditCard,
   'debit_card': CreditCard,
   'cash': DollarSign,
+  'crypto': CreditCard,
 };
 
 export default function PaymentCards({
   payment,
   isSelected,
   onSelect,
-  onPaymentSuccess,
-  onPaymentPartial,
+  onPay,
 }: PaymentCardsProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<string>('');
   const [paymentAmount, setPaymentAmount] = useState(payment.amount);
+  const [isPaying, setIsPaying] = useState(false);
 
   const getStatusConfig = () => {
     switch (payment.status) {
@@ -77,20 +77,18 @@ export default function PaymentCards({
   const typeConfig = getTypeConfig();
   const StatusIcon = statusConfig.icon;
 
-  const handlePayment = () => {
-    // Simuler le paiement
-    console.log('Paiement en cours pour:', payment.id, 'Méthode:', selectedMethod);
-    
-    // Simuler une latence
-    setTimeout(() => {
-      if (paymentAmount >= payment.amount) {
-        onPaymentSuccess();
-      } else {
-        onPaymentPartial(paymentAmount);
+  const handlePayment = async () => {
+    if (!selectedMethod || isPaying) return;
+    setIsPaying(true);
+    try {
+      const success = await onPay(payment.id, paymentAmount, selectedMethod);
+      if (success) {
+        setShowPaymentModal(false);
+        setIsExpanded(false);
       }
-      setShowPaymentModal(false);
-      alert('Paiement effectué avec succès!');
-    }, 1500);
+    } finally {
+      setIsPaying(false);
+    }
   };
 
   return (
@@ -364,10 +362,10 @@ export default function PaymentCards({
                 </button>
                 <button
                   onClick={handlePayment}
-                  disabled={!selectedMethod || paymentAmount <= 0}
+                  disabled={!selectedMethod || paymentAmount <= 0 || isPaying}
                   className="px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-lg hover:opacity-90 disabled:opacity-50"
                 >
-                  Payer maintenant
+                  {isPaying ? 'Traitement...' : 'Payer maintenant'}
                 </button>
               </div>
             </div>

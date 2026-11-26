@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { 
   Eye, 
   Smartphone, 
@@ -13,6 +13,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { FormConfig, FormField } from '../types/form-types';
+import { evaluateFieldLogic } from '../utils/logic';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface FormPreviewProps {
@@ -21,6 +22,7 @@ interface FormPreviewProps {
 }
 
 const RenderPreviewField = ({ field, value, onChange }: { field: FormField, value: any, onChange: (fieldId: string, value: any) => void }) => {
+  const fileInput = useRef<HTMLInputElement>(null);
   const inputBaseStyle = {
     width: '100%',
     padding: '10px 14px',
@@ -94,9 +96,68 @@ const RenderPreviewField = ({ field, value, onChange }: { field: FormField, valu
           </div>
         );
       case 'divider':
-        return <div style={{ height: '0.5px', background: 'var(--color-border-tertiary)', width: '100%', margin: '1.5rem 0' }} />;
+        return <div style={{ 
+          height: '1px', 
+          background: 'var(--color-border-secondary)', 
+          width: '100%', 
+          margin: '2rem 0',
+          borderRadius: 'var(--border-radius-md)'
+        }} />;
       case 'section':
         return <h3 style={{ fontSize: '18px', fontWeight: 500, color: 'var(--color-text-primary)', borderBottom: '0.5px solid var(--color-border-tertiary)', paddingBottom: '12px', marginTop: '2rem', marginBottom: '1rem' }}>{field.label}</h3>;
+      case 'file':
+        return (
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '12px', 
+            padding: '12px', 
+            background: 'var(--color-background-secondary)', 
+            border: '0.5px solid var(--color-border-tertiary)', 
+            borderRadius: 'var(--border-radius-md)', 
+            margin: '1rem 0'
+          }}>
+            <input 
+              type="file" 
+              style={{ display: 'none' }} 
+              ref={fileInput}
+            />
+            <div style={{ 
+              flex: 1, 
+              minWidth: '200px', 
+              padding: '8px 12px', 
+              background: 'var(--color-background-primary)', 
+              border: '0.5px solid var(--color-border-tertiary)', 
+              borderRadius: 'var(--border-radius-md)', 
+              color: 'var(--color-text-secondary)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                {field.placeholder || 'Sélectionner un fichier'}
+              </span>
+              <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginLeft: '8px' }}>
+                (cliquer pour sélectionner)
+              </span>
+            </div>
+            <button 
+              style={{ 
+                padding: '4px 8px', 
+                background: 'var(--c-purple-600)', 
+                color: '#ffffff', 
+                border: 'none', 
+                borderRadius: 'var(--border-radius-md)', 
+                fontSize: '10px', 
+                fontWeight: 500,
+                cursor: 'pointer'
+              }}
+              onClick={() => fileInput.current?.click()}
+            >
+              <FileText size={12} /> Parcourir
+            </button>
+          </div>
+        );
       default:
         return null;
     }
@@ -127,33 +188,7 @@ export default function FormPreview({ form, viewport }: FormPreviewProps) {
     setFormData(prev => ({ ...prev, [fieldId]: value }));
   };
 
-  const evaluateLogic = (field: FormField) => {
-    if (!field.logic || !field.logic.enabled || !field.logic.rules.length) {
-      return true;
-    }
-
-    const { rules, action, strategy } = field.logic;
-    
-    const results = rules.map(rule => {
-      const val = formData[rule.fieldId];
-      if (val === undefined || val === null) return false;
-
-      switch (rule.operator) {
-        case 'equals': return String(val) === String(rule.value);
-        case 'notEquals': return String(val) !== String(rule.value);
-        case 'contains': return String(val).toLowerCase().includes(String(rule.value).toLowerCase());
-        case 'greaterThan': return Number(val) > Number(rule.value);
-        case 'lessThan': return Number(val) < Number(rule.value);
-        default: return true;
-      }
-    });
-
-    const isMatch = strategy === 'all' 
-      ? results.every(r => r) 
-      : results.some(r => r);
-
-    return action === 'show' ? isMatch : !isMatch;
-  };
+  const evaluateLogic = (field: FormField) => evaluateFieldLogic(field, formData);
 
   const getViewportStyle = () => {
     switch (viewport) {

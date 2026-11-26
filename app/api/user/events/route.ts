@@ -24,10 +24,19 @@ export async function GET(request: Request) {
         date: true,
         location: true,
         modality: true,
+        _count: {
+          select: { participants: true },
+        },
       },
     });
 
-    return NextResponse.json(userEvents, { status: 200 });
+    return NextResponse.json(
+      userEvents.map(({ _count, ...event }) => ({
+        ...event,
+        participants: _count.participants,
+      })),
+      { status: 200 }
+    );
   } catch (error) {
     console.error("Error fetching user events:", error);
     return NextResponse.json(

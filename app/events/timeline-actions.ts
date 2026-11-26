@@ -100,6 +100,14 @@ export async function updateTaskOrder(taskId: string, newPhaseId: string, newOrd
   revalidatePath(`/events/${eventId}/edit/agenda`);
 }
 
+export async function deleteTask(taskId: string, eventId: string) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) throw new Error("Unauthorized");
+
+  await prisma.timelineTask.delete({ where: { id: taskId } });
+  revalidatePath(`/events/${eventId}/edit/agenda`);
+}
+
 export async function syncAgenda(eventId: string, steps: any[]) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) throw new Error("Unauthorized");

@@ -51,8 +51,9 @@ export async function GET(request: NextRequest) {
       where.certifications = { hasSome: certsArray };
     }
 
-    // Exclude providers already assigned to an event
+    // Exclude providers already assigned to an event, and hidden listings
     where.eventId = null;
+    where.isListed = true;
 
     const pageNumber = parseInt(page);
     const pageSize = 12;
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
           name: true,
           description: true,
           serviceType: true,
+          email: true,
           pricing: true,
           minBudget: true,
           maxBudget: true,
@@ -73,6 +75,7 @@ export async function GET(request: NextRequest) {
           reviewsCount: true,
           certifications: true,
           eventId: true, // Should be null for marketplace
+          user: { select: { email: true } },
         },
         orderBy: { rating: 'desc' }, // Or another relevant field
         skip,
@@ -83,9 +86,9 @@ export async function GET(request: NextRequest) {
 
     // Popular service types
     const popularServiceTypes = await prisma.$queryRaw<Array<{ service: string; count: number }>>`
-      SELECT UNNEST("serviceType") as service, COUNT(*) as count
+      SELECT UNNEST("serviceType") as service, COUNT(*)::int as count
       FROM "Provider"
-      WHERE "eventId" IS NULL
+      WHERE "eventId" IS NULL AND "isListed" = true
       GROUP BY service
       ORDER BY count DESC
       LIMIT 10
@@ -93,9 +96,9 @@ export async function GET(request: NextRequest) {
 
     // Popular certifications
     const popularCertifications = await prisma.$queryRaw<Array<{ certification: string; count: number }>>`
-      SELECT UNNEST(certifications) as certification, COUNT(*) as count
+      SELECT UNNEST(certifications) as certification, COUNT(*)::int as count
       FROM "Provider"
-      WHERE "eventId" IS NULL
+      WHERE "eventId" IS NULL AND "isListed" = true
       GROUP BY certification
       ORDER BY count DESC
       LIMIT 10

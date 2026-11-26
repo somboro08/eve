@@ -7,7 +7,7 @@ import prisma from '@/lib/prisma';
 import ProviderProfile from '@/components/recruitment/ProviderProfile';
 import { CurrencyEuroIcon, AcademicCapIcon, TagIcon } from '@heroicons/react/24/outline';
 import { ProviderWithDetails } from '@/app/types';
-import SendRecruitmentRequest from '@/components/recruitment/SendRecruitmentRequest';
+import RecruitmentRequestButton from '@/components/recruitment/RecruitmentRequestButton';
 
 interface PageProps {
   params: Promise<{ id: string; providerId: string }>;
@@ -162,18 +162,14 @@ export default async function ProviderProfilePage({ params }: PageProps) {
                           existingRequest.status === 'ACCEPTED' ? 'acceptée' : 'refusée'}
                 </div>
               ) : (
-                <SendRecruitmentRequest
-                  isOpen={false} // This component will trigger a modal, so it should not be open by default
-                  onClose={() => {}}
+                <RecruitmentRequestButton
+                  eventId={eventId}
                   targetType="PROVIDER"
                   targetId={provider.id}
                   targetName={provider.name}
-                  eventId={eventId}
-                >
-                  <button className="px-6 py-3 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 transition-colors shadow-sm">
-                    Envoyer une demande de service
-                  </button>
-                </SendRecruitmentRequest>
+                  label="Envoyer une demande de service"
+                  className="px-6 py-3 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 transition-colors shadow-sm"
+                />
               )}
             </div>
           </div>

@@ -65,6 +65,16 @@ function EvaluationContent() {
     setEvaluations(prev => prev.map(e => e.criterionId === criterionId ? { ...e, comment } : e));
   };
 
+  const handleStatusChange = async (applicationId: string, statusId?: string) => {
+    if (!statusId) return;
+    try {
+      await updateApplicationStatus(applicationId, statusId);
+      setApplication((current: any) => current ? { ...current, statusId } : current);
+    } catch (error) {
+      console.error("Failed to update application status:", error);
+    }
+  };
+
   const handleSubmit = async () => {
     setIsSaving(true);
     try {

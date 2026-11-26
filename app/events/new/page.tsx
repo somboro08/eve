@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -151,13 +151,13 @@ export default function CreateEventPage() {
         body: formData,
       });
 
-      if (!response.ok) throw new Error("Échec de l'envoi du formulaire.");
+      if (!response.ok) throw new Error("Ã‰chec de l'envoi du formulaire.");
 
       const data = await response.json();
-      setSuccess("Mission initialisée avec succès !");
+      setSuccess("Mission initialisÃ©e avec succÃ¨s !");
       setTimeout(() => router.push(`/events/${data.event.id}`), 2000);
     } catch (err: any) {
-      setError(err.message || "Erreur système inattendue.");
+      setError(err.message || "Erreur systÃ¨me inattendue.");
     } finally {
       setIsLoading(false);
     }
@@ -193,8 +193,8 @@ export default function CreateEventPage() {
                 <Rocket size={18} color="var(--c-amber-600)" />
               </div>
               <div>
-                <h1 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '4px' }}>Création de mission</h1>
-                <p style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>Étape {step} sur 4</p>
+                <h1 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '4px' }}>CrÃ©ation de mission</h1>
+                <p style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>Ã‰tape {step} sur 4</p>
               </div>
             </div>
           </div>
@@ -232,7 +232,7 @@ export default function CreateEventPage() {
         {success && (
           <div style={{ marginBottom: '2rem', padding: '1rem', background: 'var(--color-background-success)', border: '0.5px solid var(--color-border-success)', borderRadius: 'var(--border-radius-md)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <Check size={20} color="var(--color-text-success)" />
-            <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-success)' }}>SUCCÈS : {success}</span>
+            <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-success)' }}>SUCCÃˆS : {success}</span>
           </div>
         )}
 
@@ -246,11 +246,11 @@ export default function CreateEventPage() {
                   <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)' }}>Informations principales</h3>
                 </div>
                 
-                <InputModule label="Nom de la mission" value={name} onChange={setName} placeholder="Nom de l'événement..." />
+                <InputModule label="Nom de la mission" value={name} onChange={setName} placeholder="Nom de l'Ã©vÃ©nement..." />
                 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Catégorie</label>
+                    <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>CatÃ©gorie</label>
                     <select 
                       value={category} 
                       onChange={(e) => setCategory(e.target.value)}
@@ -266,7 +266,7 @@ export default function CreateEventPage() {
                         transition: 'border-color 0.2s' 
                       }}
                     >
-                      <option value="">Sélectionner une catégorie...</option>
+                      <option value="">SÃ©lectionner une catÃ©gorie...</option>
                       {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                     </select>
                   </div>
@@ -290,7 +290,7 @@ export default function CreateEventPage() {
                           transition: 'border-color 0.2s' 
                         }}
                       >
-                        <option value="">Sélectionner un formulaire...</option>
+                        <option value="">SÃ©lectionner un formulaire...</option>
                         {availableForms.map(form => (
                           <option key={form.id} value={form.id}>{form.name}</option>
                         ))}
@@ -317,12 +317,12 @@ export default function CreateEventPage() {
                       transition: 'border-color 0.2s', 
                       resize: 'vertical' 
                     }}
-                    placeholder="Décrivez les objectifs de la mission..."
+                    placeholder="DÃ©crivez les objectifs de la mission..."
                   />
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Mots-clés</label>
+                  <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Mots-clÃ©s</label>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <input 
                       type="text" 
@@ -330,7 +330,7 @@ export default function CreateEventPage() {
                       onChange={(e) => setNewTag(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
                       style={{ flex: 1, background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', padding: '10px 12px', fontSize: '14px', color: 'var(--color-text-primary)', outline: 'none' }}
-                      placeholder="Ajouter un mot-clé..."
+                      placeholder="Ajouter un mot-clÃ©..."
                     />
                     <button type="button" onClick={handleAddTag} style={{ padding: '8px 12px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
                       <Plus size={18} />
@@ -355,12 +355,12 @@ export default function CreateEventPage() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                  <InputModule label="Début de la mission" type="datetime-local" value={date} onChange={setDate} icon={Calendar} />
+                  <InputModule label="DÃ©but de la mission" type="datetime-local" value={date} onChange={setDate} icon={Calendar} />
                   <InputModule label="Fin de la mission" type="datetime-local" value={endDate} onChange={setEndDate} icon={Clock} />
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Modalité</label>
+                  <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>ModalitÃ©</label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
                     {['in-person', 'virtual', 'hybrid'].map((m) => (
                       <button
@@ -389,8 +389,8 @@ export default function CreateEventPage() {
                   </div>
                 </div>
 
-                {modality !== 'virtual' && <InputModule label="Coordonnées physiques" value={location} onChange={setLocation} icon={MapPin} placeholder="Adresse physique..." />}
-                {modality !== 'in-person' && <InputModule label="Lien d'accès virtuel" value={virtualLink} onChange={setVirtualLink} icon={Globe} placeholder="https://mission.lien..." />}
+                {modality !== 'virtual' && <InputModule label="CoordonnÃ©es physiques" value={location} onChange={setLocation} icon={MapPin} placeholder="Adresse physique..." />}
+                {modality !== 'in-person' && <InputModule label="Lien d'accÃ¨s virtuel" value={virtualLink} onChange={setVirtualLink} icon={Globe} placeholder="https://mission.lien..." />}
               </div>
             )}
 
@@ -398,18 +398,18 @@ export default function CreateEventPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <Settings size={20} color="var(--color-text-info)" />
-                  <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)' }}>Détails avancés</h3>
+                  <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)' }}>DÃ©tails avancÃ©s</h3>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Visuel de la mission</label>
                   <div style={{ border: '0.5px dashed var(--color-border-primary)', borderRadius: 'var(--border-radius-lg)', padding: '2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', background: 'var(--color-background-secondary)', cursor: 'pointer', position: 'relative' }}>
                     {imageUrl ? (
-                      <img src={imageUrl} style={{ width: '100%', height: '160px', objectFit: 'cover', borderRadius: 'var(--border-radius-md)' }} alt="Aperçu du visuel" />
+                      <img src={imageUrl} style={{ width: '100%', height: '160px', objectFit: 'cover', borderRadius: 'var(--border-radius-md)' }} alt="AperÃ§u du visuel" />
                     ) : (
                       <>
                         <Upload size={24} color="var(--color-text-tertiary)" />
-                        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-tertiary)' }}>Uploader un visuel ou glisser-déposer</span>
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-tertiary)' }}>Uploader un visuel ou glisser-dÃ©poser</span>
                       </>
                     )}
                     <input type="file" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} onChange={handleImageChange} />
@@ -417,8 +417,8 @@ export default function CreateEventPage() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                  <InputModule label="Capacité maximale" type="number" value={maxAttendees} onChange={setMaxAttendees} icon={Users} placeholder="Illimité" />
-                  <InputModule label="Coût d'accès" type="number" value={price} onChange={setPrice} icon={DollarSign} placeholder="0.00" />
+                  <InputModule label="CapacitÃ© maximale" type="number" value={maxAttendees} onChange={setMaxAttendees} icon={Users} placeholder="IllimitÃ©" />
+                  <InputModule label="CoÃ»t d'accÃ¨s" type="number" value={price} onChange={setPrice} icon={DollarSign} placeholder="0.00" />
                 </div>
               </div>
             )}
@@ -427,26 +427,26 @@ export default function CreateEventPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <Activity size={20} color="var(--color-text-info)" />
-                  <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)' }}>Vérification pré-lancement</h3>
+                  <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)' }}>VÃ©rification prÃ©-lancement</h3>
                 </div>
 
                 <div style={{ background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem', borderRadius: 'var(--border-radius-md)', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginBottom: '4px' }}>Nom de la mission</div>
-                      <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || "Non défini"}</div>
+                      <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || "Non dÃ©fini"}</div>
                     </div>
                     <div>
                       <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginBottom: '4px' }}>Date</div>
                       <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{date ? new Date(date).toLocaleString('fr-FR') : "Manquante"}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginBottom: '4px' }}>Modalité</div>
+                      <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginBottom: '4px' }}>ModalitÃ©</div>
                       <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{modality}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginBottom: '4px' }}>Limite d'unités</div>
-                      <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{maxAttendees || "Illimité"}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginBottom: '4px' }}>Limite d'unitÃ©s</div>
+                      <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{maxAttendees || "IllimitÃ©"}</div>
                     </div>
                   </div>
                 </div>
@@ -454,11 +454,11 @@ export default function CreateEventPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', background: 'var(--color-background-secondary)', cursor: 'pointer' }}>
                     <input type="checkbox" defaultChecked style={{ width: '18px', height: '18px', border: '0.5px solid var(--color-border-primary)', borderRadius: '4px', background: 'var(--color-background-primary)', appearance: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }} />
-                    <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Autorisation de déploiement immédiat</span>
+                    <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Autorisation de dÃ©ploiement immÃ©diat</span>
                   </label>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', background: 'var(--color-background-secondary)', cursor: 'pointer' }}>
                     <input type="checkbox" style={{ width: '18px', height: '18px', border: '0.5px solid var(--color-border-primary)', borderRadius: '4px', background: 'var(--color-background-primary)', appearance: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }} />
-                    <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Activer la télémétrie publique</span>
+                    <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Activer la tÃ©lÃ©mÃ©trie publique</span>
                   </label>
                 </div>
               </div>
@@ -483,7 +483,7 @@ export default function CreateEventPage() {
                 transition: 'all 0.2s'
               }}
             >
-              Étape précédente
+              Ã‰tape prÃ©cÃ©dente
             </button>
 
             {step < 4 ? (
@@ -534,7 +534,7 @@ export default function CreateEventPage() {
         </form>
       </main>
 
-      <div style={{ position: 'fixed', bottom: '2.5rem', right: '2.5rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', opacity: 0.8, pointerEvents: 'none', display: 'none' }} className="md:flex">
+      <div style={{ position: 'fixed', bottom: '2.5rem', right: '2.5rem', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', opacity: 0.8, pointerEvents: 'none', display: 'none' }} className="md:flex">
         <div style={{ display: 'flex', gap: '4px' }}>
           <div style={{ width: '4px', height: '16px', background: 'var(--c-purple-600)' }}></div>
           <div style={{ width: '4px', height: '16px', background: 'var(--c-teal-600)' }}></div>
@@ -545,3 +545,4 @@ export default function CreateEventPage() {
     </div>
   );
 }
+

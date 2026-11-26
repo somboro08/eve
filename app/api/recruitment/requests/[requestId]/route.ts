@@ -79,22 +79,22 @@ export async function PATCH(
     switch (existingRequest.targetType) {
       case 'STAFF':
         const staff = await prisma.staff.findUnique({ where: { id: existingRequest.targetId }, select: { email: true, name: true } });
-        targetEmail = staff?.email;
-        targetName = staff?.name;
+        targetEmail = staff?.email ?? undefined;
+        targetName = staff?.name ?? undefined;
         break;
       case 'SPONSOR':
         const sponsor = await prisma.sponsor.findUnique({ where: { id: existingRequest.targetId }, select: { email: true, name: true } });
-        targetEmail = sponsor?.email;
-        targetName = sponsor?.name;
+        targetEmail = sponsor?.email ?? undefined;
+        targetName = sponsor?.name ?? undefined;
         break;
       case 'PROVIDER':
         const provider = await prisma.provider.findUnique({ where: { id: existingRequest.targetId }, select: { email: true, name: true } });
-        targetEmail = provider?.email;
-        targetName = provider?.name;
+        targetEmail = provider?.email ?? undefined;
+        targetName = provider?.name ?? undefined;
         break;
     }
 
-    if (targetEmail && targetName) {
+    if (targetEmail && targetName && existingRequest.sender.email) {
       // Email to the sender (organizer who sent the request)
       const senderSubject = `Mise à jour du statut de votre demande pour "${targetName}"`;
       const senderHtml = `

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { FormField, LogicOperator } from '../types/form-types';
+import { FIELD_EXAMPLES, type FieldExample } from '../data/fieldExamples';
 import { 
   Plus, 
   Trash, 
@@ -15,7 +16,8 @@ import {
   Settings2,
   LayoutGrid,
   List,
-  Settings
+  Settings,
+  Sparkles
 } from 'lucide-react';
 
 interface FieldConfigPanelProps {
@@ -29,15 +31,50 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
   const [editedField, setEditedField] = useState<FormField>(field);
   const [hasChanges, setHasChanges] = useState(false);
   const [activeAccordion, setActiveAccordion] = useState<string>('basic');
+  const [selectedExample, setSelectedExample] = useState('');
 
   useEffect(() => {
     setEditedField(field);
     setHasChanges(false);
+    setSelectedExample('');
   }, [field]);
 
   const handleChange = (key: string, value: any) => {
     setEditedField(prev => ({ ...prev, [key]: value }));
     setHasChanges(true);
+  };
+
+  const toOptionValue = (label: string, index: number) => {
+    const slug = label
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return slug || `option_${index + 1}`;
+  };
+
+  const applyExample = (example: FieldExample) => {
+    setEditedField(prev => ({
+      ...prev,
+      label: example.label,
+      name: example.name,
+      placeholder: example.placeholder ?? '',
+      description: example.description ?? prev.description,
+      type: example.type ?? prev.type,
+      validation: example.validation ? [...example.validation] : prev.validation,
+      options: example.options
+        ? example.options.map((label, index) => ({
+            label,
+            value: toOptionValue(label, index),
+          }))
+        : example.type && example.type !== prev.type
+          ? []
+          : prev.options,
+      advanced: example.advanced ? { ...(prev.advanced || {}), ...example.advanced } : prev.advanced,
+    }));
+    setHasChanges(true);
+    setSelectedExample('');
   };
 
   const handlePositionChange = (key: string, value: any) => {
@@ -158,6 +195,69 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
       <div style={{ flex: 1, overflowY: 'auto' }}>
         <AccordionItem id="basic" title="Définition de base" icon={Settings2}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {(FIELD_EXAMPLES[editedField.type]?.length ?? 0) > 0 && (
+              <div
+                style={{
+                  padding: '14px',
+                  borderRadius: 'var(--border-radius-md)',
+                  border: '0.5px solid var(--color-border-tertiary)',
+                  background: 'var(--color-background-info)',
+                }}
+              >
+                <label
+                  htmlFor="field-example-select"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: 'var(--color-text-info)',
+                    marginBottom: '8px',
+                  }}
+                >
+                  <Sparkles size={14} />
+                  Exemples fréquents
+                </label>
+                <select
+                  id="field-example-select"
+                  value={selectedExample}
+                  onChange={(e) => {
+                    const index = Number(e.target.value);
+                    if (e.target.value === '' || Number.isNaN(index)) return;
+                    const example = FIELD_EXAMPLES[editedField.type]?.[index];
+                    if (example) applyExample(example);
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    fontSize: '13px',
+                    background: 'var(--color-background-primary)',
+                    border: '0.5px solid var(--color-border-tertiary)',
+                    borderRadius: 'var(--border-radius-md)',
+                    outline: 'none',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <option value="">Choisir un champ prêt à l’emploi…</option>
+                  {(FIELD_EXAMPLES[editedField.type] || []).map((example, index) => (
+                    <option key={`${example.name}-${index}`} value={index}>
+                      {example.label}
+                    </option>
+                  ))}
+                </select>
+                <p
+                  style={{
+                    margin: '8px 0 0',
+                    fontSize: '11px',
+                    color: 'var(--color-text-tertiary)',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Remplit automatiquement le libellé, le nom technique, les options et les validations.
+                </p>
+              </div>
+            )}
             <div>
               <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>Libellé du champ</label>
               <input 
@@ -201,7 +301,6 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                     fontSize: "11px",
                     fontWeight: 500,
                     borderRadius: "6px",
-                    border: "none",
                     cursor: "pointer",
                     background: editedField.position.width === w ? "var(--color-background-primary)" : "transparent",
                     color: editedField.position.width === w ? "var(--color-text-info)" : "var(--color-text-tertiary)",

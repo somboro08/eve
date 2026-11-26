@@ -13,56 +13,70 @@ import {
   Tag
 } from "lucide-react";
 
-const MOCK_POSTS = [
-  {
-    id: "1",
-    title: "Comment optimiser la sélection de vos prestataires événementiels",
-    excerpt: "Découvrez les meilleures pratiques pour filtrer et choisir les partenaires qui feront le succès de votre prochain événement.",
-    coverImage: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&q=80&w=800",
-    readingTime: 6,
-    createdAt: "2026-02-28",
-    category: "Stratégie",
-    slug: "optimiser-selection-prestataires"
-  },
-  {
-    id: "2",
-    title: "Le guide complet du Form Builder : créer des parcours fluides",
-    excerpt: "Apprenez à utiliser la logique conditionnelle et le système de grille pour augmenter votre taux de conversion de 40%.",
-    coverImage: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=800",
-    readingTime: 8,
-    createdAt: "2026-02-25",
-    category: "Tutoriel",
-    slug: "guide-form-builder-avance"
-  },
-  {
-    id: "3",
-    title: "Tendances 2026 : L'IA dans la gestion des appels à projets",
-    excerpt: "Comment l'intelligence artificielle révolutionne la notation et l'évaluation des dossiers de candidature à grande échelle.",
-    coverImage: "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&q=80&w=800",
-    readingTime: 10,
-    createdAt: "2026-02-20",
-    category: "Innovation",
-    slug: "ia-appels-projets-2026"
-  },
-  {
-    id: "4",
-    title: "Organiser un concours d'innovation : les erreurs à éviter",
-    excerpt: "Retour d'expérience sur 100 programmes lancés via EventFlow Pro et les pièges classiques lors de la phase de délibération.",
-    coverImage: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&q=80&w=800",
-    readingTime: 5,
-    createdAt: "2026-02-15",
-    category: "Expérience",
-    slug: "erreurs-eviter-concours-innovation"
-  }
-];
+import { POSTS } from './posts';
 
 export default function BlogPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState("Tous");
+  const [savedPosts, setSavedPosts] = useState<string[]>([]);
+  const [shareNotice, setShareNotice] = useState("");
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("eventflow-saved-posts");
+      if (stored) setSavedPosts(JSON.parse(stored));
+    } catch {
+      setSavedPosts([]);
+    }
+  }, []);
+
+  const toggleSavedPost = (postId: string) => {
+    setSavedPosts((prev) => {
+      const next = prev.includes(postId)
+        ? prev.filter((id) => id !== postId)
+        : [...prev, postId];
+      try {
+        window.localStorage.setItem("eventflow-saved-posts", JSON.stringify(next));
+      } catch {
+        // localStorage unavailable: keep the in-memory state only.
+      }
+      return next;
+    });
+  };
+
+  const sharePost = async (post: (typeof POSTS)[number]) => {
+    const url = `${window.location.origin}/blog/${post.slug}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: post.title, text: post.excerpt, url });
+        setShareNotice("Article partagé.");
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareNotice("Lien copié dans le presse-papiers.");
+      }
+    } catch {
+      setShareNotice("Le partage a été annulé.");
+    }
+    window.setTimeout(() => setShareNotice(""), 2500);
+  };
+
+  const subscribeToNewsletter = () => {
+    const email = newsletterEmail.trim();
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!valid) {
+      setShareNotice("Veuillez saisir une adresse e-mail valide.");
+      window.setTimeout(() => setShareNotice(""), 2500);
+      return;
+    }
+    const subject = encodeURIComponent("Inscription à la newsletter EventFlow");
+    const body = encodeURIComponent(`Bonjour,\n\nJe souhaite recevoir la newsletter EventFlow à l'adresse : ${email}\n\nMerci.`);
+    window.location.href = `mailto:contact@eventflow.pro?subject=${subject}&body=${body}`;
+  };
 
   const categories = ["Tous", "Stratégie", "Tutoriel", "Innovation", "Expérience"];
 
-  const filteredPosts = MOCK_POSTS.filter(post => {
+  const filteredPosts = POSTS.filter(post => {
     const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = activeCategory === "Tous" || post.category === activeCategory;
     return matchesSearch && matchesCategory;
@@ -135,8 +149,18 @@ export default function BlogPage() {
                     {post.category}
                   </span>
                 </div>
-                <button className="absolute top-4 right-4 p-2 bg-white/90 backdrop-blur rounded-lg text-gray-400 hover:text-blue-600 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Bookmark className="w-4 h-4" />
+                <button
+                  type="button"
+                  onClick={() => toggleSavedPost(post.id)}
+                  aria-label={savedPosts.includes(post.id) ? "Retirer des favoris" : "Enregistrer l'article"}
+                  aria-pressed={savedPosts.includes(post.id)}
+                  className={`absolute top-4 right-4 p-2 bg-white/90 backdrop-blur rounded-lg shadow-sm transition-opacity ${
+                    savedPosts.includes(post.id)
+                      ? "text-blue-600 opacity-100"
+                      : "text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100"
+                  }`}
+                >
+                  <Bookmark className="w-4 h-4" fill={savedPosts.includes(post.id) ? "currentColor" : "none"} />
                 </button>
               </div>
 
@@ -176,7 +200,13 @@ export default function BlogPage() {
                     Lire l'article
                     <ArrowRight className="w-4 h-4" />
                   </Link>
-                  <button className="p-2 text-gray-300 hover:text-gray-600 transition-colors">
+                  <button
+                    type="button"
+                    onClick={() => sharePost(post)}
+                    aria-label="Partager l'article"
+                    title="Partager l'article"
+                    className="p-2 text-gray-300 hover:text-gray-600 transition-colors"
+                  >
                     <Share2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -208,15 +238,30 @@ export default function BlogPage() {
               <input 
                 type="email" 
                 placeholder="votre@email.com" 
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
                 className="flex-1 px-6 py-4 bg-white/10 backdrop-blur border border-white/20 rounded-2xl outline-none focus:ring-2 focus:ring-white transition-all placeholder:text-blue-200 font-bold"
               />
-              <button className="px-8 py-4 bg-white text-blue-600 rounded-2xl font-black shadow-lg hover:bg-blue-50 transition-all active:scale-95">
+              <button
+                type="button"
+                onClick={subscribeToNewsletter}
+                className="px-8 py-4 bg-white text-blue-600 rounded-2xl font-black shadow-lg hover:bg-blue-50 transition-all active:scale-95"
+              >
                 S'abonner
               </button>
             </div>
           </div>
         </section>
       </main>
+
+      {shareNotice && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 bg-gray-900 text-white text-sm font-medium rounded-xl shadow-xl"
+        >
+          {shareNotice}
+        </div>
+      )}
     </div>
   );
 }

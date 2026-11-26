@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
     const eventIds = events.map(event => event.id);
 
     // Calculate total budget from events
-    const totalBudget = events.reduce((sum, event) => sum + (event.budget?.toNumber() || 0), 0);
+    const totalBudget = events.reduce((sum, event) => sum + (event.budget || 0), 0);
 
     // Fetch recruitment requests for these events within the time range
     const recruitmentRequests = await prisma.recruitmentRequest.findMany({
@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
         id: true,
         status: true,
         targetType: true,
+        eventId: true,
       },
     });
 

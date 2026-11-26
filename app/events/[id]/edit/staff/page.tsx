@@ -6,7 +6,7 @@ import {
   Users, Plus, Trash2, Edit2, Mail, Briefcase, 
   X, Save, Search, MoreVertical, ShieldCheck, 
   Clock, AlertCircle, Loader2, ArrowLeft,
-  Terminal, Zap, Activity
+  Terminal, Zap, Activity, ChevronRight
 } from "lucide-react";
 import Link from "next/link";
 

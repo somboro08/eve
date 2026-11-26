@@ -89,6 +89,7 @@ export default function FormSidebar({ form, onUpdateForm, onStyleChange }: FormS
         <nav className="space-y-1">
           {sections.map((section) => {
             const Icon = section.icon;
+            const isActive = activeSection === section.id;
             return (
               <button
                 key={section.id}

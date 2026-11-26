@@ -26,11 +26,14 @@ export default function SponsorsFilters({
   const router = useRouter();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
+  const filterValue = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] ?? '' : value ?? '';
+
   // États pour les filtres
-  const [searchQuery, setSearchQuery] = useState(currentFilters.q || '');
-  const [selectedIndustry, setSelectedIndustry] = useState(currentFilters.industry || '');
-  const [companySize, setCompanySize] = useState(currentFilters.companySize || '');
-  const [budgetRange, setBudgetRange] = useState(currentFilters.budgetRange || '');
+  const [searchQuery, setSearchQuery] = useState(filterValue(currentFilters.q));
+  const [selectedIndustry, setSelectedIndustry] = useState(filterValue(currentFilters.industry));
+  const [companySize, setCompanySize] = useState(filterValue(currentFilters.companySize));
+  const [budgetRange, setBudgetRange] = useState(filterValue(currentFilters.budgetRange));
   const [selectedIndustries, setSelectedIndustries] = useState<string[]>(
     currentFilters.industries ? (currentFilters.industries as string).split(',') : []
   );

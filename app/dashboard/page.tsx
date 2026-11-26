@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import {
   Plus, Search, Calendar, MapPin, Users, Edit, Trash2, Filter,
   Download, Layers, ChevronRight, DollarSign,
@@ -36,15 +37,6 @@ interface FormSummary {
   _count: { responses: number };
 }
 
-const demoEvents: EventSummary[] = [
-  {
-    id: "1", name: "Conférence Tech 2026", date: "2026-03-15T09:00:00",
-    location: "Cyber Hub, Paris", modality: "In-person",
-    description: "Sommet annuel sur les technologies émergentes et interfaces neuronales.",
-    status: "published", participants: 850, revenue: 125000, category: "Conference", organizer: "Neural Net Inc.",
-  }
-];
-
 const STATUS_CONFIG: Record<string, { label: string; dot: string; text: string; bg: string }> = {
   published: { label: "Publié",    dot: "var(--color-text-success)",  text: "var(--color-text-success)",  bg: "var(--color-background-success)"  },
   ongoing:   { label: "En cours",  dot: "var(--color-text-info)",     text: "var(--color-text-info)",     bg: "var(--color-background-info)"     },
@@ -68,8 +60,8 @@ const NAV_ITEMS = [
 ];
 
 // ─── Stat Card ───────────────────────────────────────────────────────────────
-function StatCard({ label, value, delta, accent, icon }: {
-  label: string; value: string | number; delta: string; accent: string; icon: React.ReactNode;
+function StatCard({ label, value, detail, accent, icon }: {
+  label: string; value: string | number; detail: string; accent: string; icon: React.ReactNode;
 }) {
   const [hov, setHov] = useState(false);
   return (
@@ -90,10 +82,7 @@ function StatCard({ label, value, delta, accent, icon }: {
       <div>
         <p style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--color-text-tertiary)", marginBottom: 4 }}>{label}</p>
         <p style={{ fontSize: 22, fontWeight: 500, color: "var(--color-text-primary)", lineHeight: 1, marginBottom: 4 }}>{value}</p>
-        <p style={{ fontSize: 12, color: "var(--color-text-secondary)", display: "flex", alignItems: "center", gap: 4 }}>
-          <TrendingUp size={10} style={{ color: accent, flexShrink: 0 }} />
-          {delta}
-        </p>
+        <p style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{detail}</p>
       </div>
     </div>
   );
@@ -163,7 +152,7 @@ function FormCard({ form }: { form: FormSummary }) {
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
         <span style={{ 
-          fontSize: 10, fontBold: 600, padding: "3px 8px", borderRadius: "4px",
+          fontSize: 10, fontWeight: 600, padding: "3px 8px", borderRadius: "4px",
           color: isPublished ? "var(--c-teal-600)" : "var(--color-text-warning)",
           background: isPublished ? "var(--c-teal-50)" : "var(--color-background-warning)",
           border: `0.5px solid ${isPublished ? "var(--c-teal-600)40" : "var(--color-text-warning)40"}`
@@ -209,8 +198,11 @@ function FormCard({ form }: { form: FormSummary }) {
 
 // ─── Main page ───────────────────────────────────────────────────────────────
 export default function DashboardPage() {
+  const { data: session } = useSession();
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [forms, setForms] = useState<FormSummary[]>([]);
+  const [eventsLoadError, setEventsLoadError] = useState(false);
+  const [formsLoadError, setFormsLoadError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeNav, setActiveNav] = useState("dashboard");
 
@@ -224,15 +216,21 @@ export default function DashboardPage() {
         
         if (eventsRes.ok) {
           const eventsData = await eventsRes.json();
-          setEvents(eventsData.length > 0 ? eventsData : demoEvents);
+          setEvents(eventsData);
+        } else {
+          setEventsLoadError(true);
         }
         
         if (formsRes.ok) {
           const formsData = await formsRes.json();
           setForms(formsData);
+        } else {
+          setFormsLoadError(true);
         }
       } catch (err) {
         console.error(err);
+        setEventsLoadError(true);
+        setFormsLoadError(true);
       } finally {
         setIsLoading(false);
       }
@@ -240,20 +238,30 @@ export default function DashboardPage() {
   }, []);
 
   if (isLoading) return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ minHeight: "calc(100vh - 64px)", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 40, height: 40, border: "3px solid var(--c-purple-600)", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
     </div>
   );
 
+  const totalParticipants = events.reduce((sum, event) => sum + (event.participants || 0), 0);
+  const totalResponses = forms.reduce((sum, form) => sum + form._count.responses, 0);
+  const publishedEvents = events.filter((event) => event.status === "published").length;
+  const statusBreakdown = Object.keys(STATUS_CONFIG).map((status) => ({
+    status,
+    label: STATUS_CONFIG[status].label,
+    dot: STATUS_CONFIG[status].dot,
+    count: events.filter((event) => (event.status ?? "draft") === status).length,
+  }));
+
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--color-background-tertiary)" }}>
+    <div className="flex" style={{ minHeight: "calc(100vh - 64px)", background: "var(--color-background-tertiary)" }}>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
-      {/* Sidebar */}
-      <aside style={{ width: 220, background: "var(--color-background-primary)", borderRight: "0.5px solid var(--color-border-tertiary)", padding: "1.5rem 1rem", position: "sticky", top: 0, height: "100vh" }}>
+      {/* Sidebar (desktop) */}
+      <aside className="hidden lg:flex lg:flex-col" style={{ width: 220, flexShrink: 0, background: "var(--color-background-primary)", borderRight: "0.5px solid var(--color-border-tertiary)", padding: "1.5rem 1rem", position: "sticky", top: 64, height: "calc(100vh - 64px)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: "2rem" }}>
           <Zap size={18} color="var(--c-purple-600)" />
-          <span style={{ fontWeight: 700 }}>EventFlow Pro</span>
+          <span style={{ fontWeight: 700 }}>Mon espace</span>
         </div>
         <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           {NAV_ITEMS.map(item => (
@@ -265,9 +273,9 @@ export default function DashboardPage() {
       </aside>
 
       {/* Main Content */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-        <header style={{ height: 64, background: "var(--color-background-primary)", borderBottom: "0.5px solid var(--color-border-tertiary)", display: "flex", alignItems: "center", padding: "0 2rem", justifyContent: "space-between" }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600 }}>{NAV_ITEMS.find(i => i.id === activeNav)?.label}</h2>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <header style={{ minHeight: 64, background: "var(--color-background-primary)", borderBottom: "0.5px solid var(--color-border-tertiary)", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: "0.75rem 1.5rem", justifyContent: "space-between" }}>
+          <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>{NAV_ITEMS.find(i => i.id === activeNav)?.label}</h2>
           <div style={{ display: "flex", gap: 12 }}>
              <Link href="/events/new">
                 <button style={{ padding: "8px 16px", background: "var(--c-purple-600)", color: "white", border: "none", borderRadius: "8px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>+ Nouvel Événement</button>
@@ -275,29 +283,51 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <main style={{ padding: "2rem", overflowY: "auto" }}>
+        {/* Mobile navigation */}
+        <nav className="flex gap-1 overflow-x-auto lg:hidden" style={{ padding: "0.5rem 1rem", background: "var(--color-background-primary)", borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
+          {NAV_ITEMS.map(item => (
+            <button key={item.id} onClick={() => setActiveNav(item.id)} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", whiteSpace: "nowrap", background: activeNav === item.id ? "var(--color-background-info)" : "transparent", color: activeNav === item.id ? "var(--color-text-info)" : "var(--color-text-secondary)", border: "none", borderRadius: "8px", cursor: "pointer", fontSize: 13 }}>
+              <item.icon size={15} /> {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <main style={{ padding: "1.5rem", overflowY: "auto" }}>
           
           {/* Dashboard View */}
           {activeNav === "dashboard" && (
-            <div style={{ spaceY: "2.5rem" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1rem", marginBottom: "2rem" }}>
-                <StatCard label="Événements" value={events.length} delta="+2" accent="var(--c-purple-600)" icon={<Zap size={16} />} />
-                <StatCard label="Participants" value={events.reduce((s, e) => s + (e.participants || 0), 0)} delta="+12%" accent="var(--c-teal-600)" icon={<Users size={16} />} />
-                <StatCard label="Formulaires" value={forms.length} delta="Actifs" accent="var(--c-coral-600)" icon={<FileText size={16} />} />
-                <StatCard label="Réponses" value={forms.reduce((s, f) => s + f._count.responses, 0)} delta="+5" accent="var(--c-amber-600)" icon={<Activity size={16} />} />
+            <div style={{ display: "flex", flexDirection: "column", gap: "2.5rem" }}>
+              <div className="grid gap-4 mb-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))" }}>
+                <StatCard label="Événements" value={eventsLoadError ? "—" : events.length} detail="Total enregistré" accent="var(--c-purple-600)" icon={<Zap size={16} />} />
+                <StatCard label="Participants" value={eventsLoadError ? "—" : events.reduce((s, e) => s + (e.participants || 0), 0)} detail="Inscrits" accent="var(--c-teal-600)" icon={<Users size={16} />} />
+                <StatCard label="Formulaires" value={formsLoadError ? "—" : forms.length} detail="Total créé" accent="var(--c-coral-600)" icon={<FileText size={16} />} />
+                <StatCard label="Réponses" value={formsLoadError ? "—" : forms.reduce((s, f) => s + f._count.responses, 0)} detail="Reçues" accent="var(--c-amber-600)" icon={<Activity size={16} />} />
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "2rem" }}>
+              <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
                 <div>
                   <h3 style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--color-text-tertiary)", marginBottom: "1rem" }}>Événements Récents</h3>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                    {events.slice(0, 4).map(e => <EventCard key={e.id} event={e} />)}
-                  </div>
+                  {eventsLoadError ? (
+                    <p role="alert" style={{ color: "var(--color-text-danger)" }}>Impossible de charger les événements.</p>
+                  ) : events.length > 0 ? (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {events.slice(0, 4).map(e => <EventCard key={e.id} event={e} />)}
+                    </div>
+                  ) : (
+                    <div style={{ padding: "2rem", border: "1px dashed var(--color-border-tertiary)", borderRadius: 16 }}>
+                      <p style={{ color: "var(--color-text-secondary)", marginBottom: 16 }}>Aucun événement créé pour le moment.</p>
+                      <Link href="/events/new">
+                        <button style={{ padding: "9px 16px", background: "var(--c-purple-600)", color: "white", border: "none", borderRadius: 8, cursor: "pointer" }}>Créer un événement</button>
+                      </Link>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <h3 style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--color-text-tertiary)", marginBottom: "1rem" }}>Formulaires Actifs</h3>
                   <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                    {forms.slice(0, 3).map(f => <FormCard key={f.id} form={f} />)}
+                  {formsLoadError ? (
+                    <p role="alert" style={{ color: "var(--color-text-danger)" }}>Impossible de charger les formulaires.</p>
+                  ) : forms.slice(0, 3).map(f => <FormCard key={f.id} form={f} />)}
                   </div>
                 </div>
               </div>
@@ -307,15 +337,17 @@ export default function DashboardPage() {
           {/* Forms View */}
           {activeNav === "forms" && (
             <div>
-              <div style={{ marginBottom: "2rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ marginBottom: "2rem", display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "space-between", alignItems: "center" }}>
                 <h1 style={{ fontSize: 24, fontWeight: 800 }}>Mes Formulaires</h1>
                 <Link href="/formbuilder">
                   <button style={{ padding: "10px 20px", background: "var(--c-purple-600)", color: "white", border: "none", borderRadius: "8px", fontWeight: 700, cursor: "pointer" }}>+ Créer un Formulaire</button>
                 </Link>
               </div>
               
-              {forms.length > 0 ? (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.5rem" }}>
+              {formsLoadError ? (
+                <p role="alert" style={{ color: "var(--color-text-danger)" }}>Impossible de charger les formulaires.</p>
+              ) : forms.length > 0 ? (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: "1.5rem" }}>
                   {forms.map(f => <FormCard key={f.id} form={f} />)}
                 </div>
               ) : (
@@ -326,11 +358,99 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Other views placeholders */}
+          {/* Analytics View */}
+          {activeNav === "analytics" && (
+            <div>
+              <div style={{ marginBottom: "2rem" }}>
+                <h1 style={{ fontSize: 24, fontWeight: 800, marginBottom: 4 }}>Analytics</h1>
+                <p style={{ fontSize: 14, color: "var(--color-text-secondary)" }}>Vue d&apos;ensemble de l&apos;activité de votre compte.</p>
+              </div>
+
+              <div className="grid gap-4 mb-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))" }}>
+                <StatCard label="Événements publiés" value={publishedEvents} detail={`sur ${events.length} au total`} accent="var(--c-purple-600)" icon={<Zap size={16} />} />
+                <StatCard label="Participants" value={totalParticipants} detail="Toutes éditions" accent="var(--c-teal-600)" icon={<Users size={16} />} />
+                <StatCard label="Formulaires" value={forms.length} detail="Créés" accent="var(--c-coral-600)" icon={<FileText size={16} />} />
+                <StatCard label="Réponses" value={totalResponses} detail="Collectées" accent="var(--c-amber-600)" icon={<Activity size={16} />} />
+              </div>
+
+              <div style={{ background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)", padding: "1.5rem" }}>
+                <h3 style={{ fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--color-text-tertiary)", marginBottom: "1.25rem" }}>Répartition des événements</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                  {statusBreakdown.map((item) => {
+                    const percent = events.length > 0 ? Math.round((item.count / events.length) * 100) : 0;
+                    return (
+                      <div key={item.status}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                          <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--color-text-secondary)" }}>
+                            <span style={{ width: 7, height: 7, borderRadius: "50%", background: item.dot }} />
+                            {item.label}
+                          </span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)" }}>{item.count} · {percent}%</span>
+                        </div>
+                        <div style={{ height: 6, borderRadius: 6, background: "var(--color-background-secondary)", overflow: "hidden" }}>
+                          <div style={{ height: "100%", width: `${percent}%`, borderRadius: 6, background: item.dot, transition: "width 0.3s ease" }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Settings View */}
+          {activeNav === "settings" && (
+            <div>
+              <div style={{ marginBottom: "2rem" }}>
+                <h1 style={{ fontSize: 24, fontWeight: 800, marginBottom: 4 }}>Paramètres</h1>
+                <p style={{ fontSize: 14, color: "var(--color-text-secondary)" }}>Gérez votre compte et vos préférences.</p>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div style={{ background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)", padding: "1.5rem" }}>
+                  <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Compte</h3>
+                  <p style={{ fontSize: 14, color: "var(--color-text-secondary)", marginBottom: 4 }}>{session?.user?.name || "Utilisateur"}</p>
+                  <p style={{ fontSize: 13, color: "var(--color-text-tertiary)", marginBottom: "1.25rem" }}>{session?.user?.email}</p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    <Link href="/profile" style={{ padding: "9px 16px", background: "var(--c-purple-600)", color: "#ffffff", borderRadius: "var(--border-radius-md)", fontSize: 13, fontWeight: 500, textDecoration: "none" }}>Modifier mon profil</Link>
+                    <Link href="/recruitment/profile" style={{ padding: "9px 16px", background: "var(--color-background-secondary)", color: "var(--color-text-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", fontSize: 13, fontWeight: 500, textDecoration: "none" }}>Espace pro</Link>
+                  </div>
+                </div>
+
+                <div style={{ background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)", padding: "1.5rem" }}>
+                  <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Notifications</h3>
+                  <p style={{ fontSize: 14, color: "var(--color-text-secondary)", marginBottom: "1.25rem" }}>Consultez les invitations et les mises à jour de vos événements.</p>
+                  <Link href="/notifications" style={{ display: "inline-flex", padding: "9px 16px", background: "var(--color-background-secondary)", color: "var(--color-text-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", fontSize: 13, fontWeight: 500, textDecoration: "none" }}>Voir les notifications</Link>
+                </div>
+
+                <div style={{ background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)", padding: "1.5rem", gridColumn: "1 / -1" }}>
+                  <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}><Database size={16} /> Base de données</h3>
+                  <p style={{ fontSize: 14, color: "var(--color-text-secondary)" }}>Vos données sont stockées sur PostgreSQL. Les migrations sont versionnées dans le projet.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Events View */}
+
           {activeNav === "events" && (
-             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1rem" }}>
-                {events.map(e => <EventCard key={e.id} event={e} />)}
-             </div>
+            <div>
+              <h1 style={{ fontSize: 24, fontWeight: 800, marginBottom: "2rem" }}>Mes Événements</h1>
+              {eventsLoadError ? (
+               <p role="alert" style={{ color: "var(--color-text-danger)" }}>Impossible de charger les événements.</p>
+             ) : events.length > 0 ? (
+               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: "1rem" }}>
+                  {events.map(e => <EventCard key={e.id} event={e} />)}
+               </div>
+             ) : (
+               <div style={{ padding: "3rem", border: "1px dashed var(--color-border-tertiary)", borderRadius: 16, textAlign: "center" }}>
+                 <p style={{ color: "var(--color-text-secondary)", marginBottom: 16 }}>Aucun événement créé pour le moment.</p>
+                 <Link href="/events/new">
+                   <button style={{ padding: "9px 16px", background: "var(--c-purple-600)", color: "white", border: "none", borderRadius: 8, cursor: "pointer" }}>Créer un événement</button>
+                 </Link>
+               </div>
+              )}
+            </div>
           )}
         </main>
       </div>

@@ -103,10 +103,10 @@ export default function AboutPage() {
             Nous sommes toujours à la recherche de talents passionnés pour agrandir notre équipe. Découvrez nos opportunités de carrière et construisons l'avenir des événements ensemble.
           </p>
           <Link
-            href="/careers"
+            href="mailto:contact@eventflow.pro?subject=Candidature%20spontan%C3%A9e"
             className="inline-flex items-center justify-center px-8 py-4 text-lg font-medium rounded-2xl bg-white text-blue-600 hover:bg-gray-100 transition-all duration-300 hover:scale-105 shadow-xl"
           >
-            Voir les offres d'emploi
+            Nous contacter
             <svg className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
             </svg>

@@ -358,6 +358,7 @@ export const mockBeneficiaries: Beneficiary[] = [
     email: 'thomas@exemple.com',
     phoneNumber: '+2250101234567',
     paymentMethod: 'bank_transfer',
+    accountNumber: '059876543210',
     bankDetails: {
       bankName: 'Ecobank',
       accountName: 'Thomas Martin',

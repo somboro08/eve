@@ -1,8 +1,0 @@
--- AlterTable
-ALTER TABLE "Event" ADD COLUMN "capacity" INTEGER;
-ALTER TABLE "Event" ADD COLUMN "category" TEXT;
-ALTER TABLE "Event" ADD COLUMN "endDate" DATETIME;
-ALTER TABLE "Event" ADD COLUMN "imageUrl" TEXT;
-ALTER TABLE "Event" ADD COLUMN "price" REAL;
-ALTER TABLE "Event" ADD COLUMN "tags" TEXT;
-ALTER TABLE "Event" ADD COLUMN "virtualLink" TEXT;

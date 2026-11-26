@@ -7,10 +7,13 @@ import {
   ShieldCheck, Layout, MessageSquare, BarChart3,
   MousePointer2, Plus, Eye, Check
 } from "lucide-react";
+import G from "./G";
+import AISidebar from "@/components/AI/AISidebar";
 
 export default function HomePage() {
   const [step, setStep] = useState(0); // 0: empty, 1: building, 2: preview
   const [addedFields, setAddedFields] = useState<string[]>([]);
+  const [showAI, setShowAI] = useState(false);
 
   // Simulation d'animation au chargement
   useEffect(() => {
@@ -60,15 +63,8 @@ export default function HomePage() {
     <main>
       
       {/* HERO SECTION - 2 COLUMNS */}
-      <section style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', 
-        gap: '4rem', 
-        padding: '6rem 1.5rem 10rem 1.5rem',
-        alignItems: 'center',
-        fontFamily:'revert-layer'
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'contents' }}>
+      <section style={{ padding: '6rem 1.5rem 10rem 1.5rem' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '4rem', alignItems: 'center' }}>
           {/* Left: Content */}
           <div>
             <h1 style={{ marginBottom: '1.25rem', fontSize: '38px', letterSpacing: '-0.03em' }}>Pilotez tout votre écosystème.</h1>
@@ -91,6 +87,24 @@ export default function HomePage() {
               }}>
                 Démarrer un projet ↗
               </Link>
+              <button
+                onClick={() => setShowAI(true)}
+                style={{
+                  padding: '6px 12px',
+                  background: 'var(--c-purple-600)',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: 'var(--border-radius-md)',
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  transition: 'background 0.2s',
+                  whiteSpace: 'nowrap'
+                }}
+                aria-label="Essayer EVE AI"
+              >
+                <MessageSquare className="mr-1 w-4 h-4" /> IA
+              </button>
               <Link href="/how-it-works" style={{
                 background: 'transparent',
                 border: '0.5px solid var(--color-border-tertiary)',
@@ -267,25 +281,26 @@ export default function HomePage() {
         </div>
       </section>
     
+    {/* AI Sidebar */}
+    {showAI && <AISidebar onClose={() => setShowAI(false)} />}
+
+    <G />
 
       {/* METRIC CARDS */}
       <section style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', 
-        gap: '12px',
         padding: '3rem 1.5rem',
         background: 'var(--color-background-secondary)',
       }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'contents' }}>
-          <div style={{ background: 'var(--color-background-secondary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '12px' }}>
+          <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Événements traités</div>
             <div style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>1,200+</div>
           </div>
-          <div style={{ background: 'var(--color-background-secondary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
+          <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Utilisateurs actifs</div>
             <div style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>50k+</div>
           </div>
-          <div style={{ background: 'var(--color-background-secondary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
+          <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Partenaires vérifiés</div>
             <div style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>450+</div>
           </div>
@@ -307,7 +322,7 @@ export default function HomePage() {
               
               <div style={{ 
                 display: 'grid', 
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', 
                 gap: '16px' 
               }}>
                 {cat.tools.map((tool, tIdx) => (
@@ -428,7 +443,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-          <div style={{ borderTop: '0.5px solid var(--color-border-tertiary)', paddingTop: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ borderTop: '0.5px solid var(--color-border-tertiary)', paddingTop: '2.5rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
               © 2026 Eventflow pro. Tous droits réservés.
             </div>

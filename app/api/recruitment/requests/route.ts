@@ -4,6 +4,21 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/options';
 import prisma from '@/lib/prisma';
 import { sendEmail } from '@/lib/email'; // Import the email utility
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[character];
+  });
+
+const safeSubjectText = (value: string) =>
+  value.replace(/[\r\n\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200);
+
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -16,15 +31,23 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { eventId, targetType, targetId, message } = body;
+    const { eventId, targetType, targetId } = body;
+    const message = body.message;
 
     // Validation
-    if (!eventId || !targetType || !targetId) {
+    if (
+      typeof eventId !== 'string' ||
+      typeof targetId !== 'string' ||
+      !['STAFF', 'SPONSOR', 'PROVIDER'].includes(targetType) ||
+      (message !== undefined && message !== null && typeof message !== 'string')
+    ) {
       return NextResponse.json(
         { error: 'Données manquantes' },
         { status: 400 }
       );
     }
+
+    const cleanMessage = typeof message === 'string' ? message.trim().slice(0, 5000) : '';
 
     // Vérifier si l'utilisateur est l'organisateur de l'événement et récupérer les détails
     const event = await prisma.event.findUnique({
@@ -49,7 +72,7 @@ export async function POST(request: NextRequest) {
       select: { name: true, email: true },
     });
 
-    if (!organizer) {
+    if (!organizer || !organizer.email) {
       return NextResponse.json(
         { error: 'Organisateur non trouvé' },
         { status: 404 }
@@ -119,18 +142,18 @@ export async function POST(request: NextRequest) {
         targetType,
         targetId,
         senderId: session.user.id,
-        message: message || null,
+        message: cleanMessage || null,
         status: 'PENDING',
       },
     });
 
     // Envoyer l'email à la cible
-    const targetSubject = `Nouvelle demande de ${targetType} pour l'événement "${event.name}"`;
+    const targetSubject = `Nouvelle demande de ${targetType} pour l'événement "${safeSubjectText(event.name)}"`;
     const targetHtml = `
-      <p>Bonjour ${targetDetails.name},</p>
-      <p>Vous avez reçu une nouvelle demande de recrutement/partenariat pour l'événement "${event.name}".</p>
-      <p><strong>Message de l'organisateur (${organizer.name}):</strong></p>
-      <p>${message || '<i>Aucun message fourni.</i>'}</p>
+      <p>Bonjour ${escapeHtml(targetDetails.name)},</p>
+      <p>Vous avez reçu une nouvelle demande de recrutement/partenariat pour l'événement "${escapeHtml(event.name)}".</p>
+      <p><strong>Message de l'organisateur (${escapeHtml(organizer.name || '')}):</strong></p>
+      <p>${cleanMessage ? escapeHtml(cleanMessage).replace(/\r?\n/g, '<br>') : '<i>Aucun message fourni.</i>'}</p>
       <p>Veuillez vous connecter à votre tableau de bord pour consulter les détails et y répondre.</p>
       <p>Cordialement,</p>
       <p>L'équipe EventFlow Pro</p>
@@ -142,10 +165,10 @@ export async function POST(request: NextRequest) {
     });
 
     // Envoyer l'email à l'organisateur
-    const organizerSubject = `Votre demande de ${targetType} à ${targetDetails.name} a été envoyée`;
+    const organizerSubject = `Votre demande de ${targetType} à ${safeSubjectText(targetDetails.name)} a été envoyée`;
     const organizerHtml = `
-      <p>Bonjour ${organizer.name},</p>
-      <p>Votre demande de ${targetType} à ${targetDetails.name} pour l'événement "${event.name}" a bien été envoyée.</p>
+      <p>Bonjour ${escapeHtml(organizer.name || '')},</p>
+      <p>Votre demande de ${targetType} à ${escapeHtml(targetDetails.name)} pour l'événement "${escapeHtml(event.name)}" a bien été envoyée.</p>
       <p>Vous serez notifié dès qu'une réponse sera disponible.</p>
       <p>Cordialement,</p>
       <p>L'équipe EventFlow Pro</p>

@@ -12,8 +12,8 @@ import IntroEditor from './components/IntroEditor';
 import ConditionalLogicBuilder from './components/ConditionalLogicBuilder';
 import { FormConfig, FormField, FieldType, FormSection, FormIntro } from './types/form-types';
 import { initialFormConfig } from './data/form-templates';
-import { 
-  Save, 
+import {
+  Save,
   ArrowLeft,
   Layers,
   Share2,
@@ -31,7 +31,7 @@ function FormBuilderContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const formId = searchParams.get('id');
-  
+
   const [form, setForm] = useState<FormConfig>(initialFormConfig);
   const [activeTab, setActiveTab] = useState<TabType>('edit');
   const [selectedField, setSelectedField] = useState<FormField | null>(null);
@@ -134,7 +134,7 @@ function FormBuilderContent() {
     };
     setForm(prev => ({
       ...prev,
-      sections: prev.sections.map((section, idx) => 
+      sections: prev.sections.map((section, idx) =>
         idx === activeStepIdx ? { ...section, fields: [...section.fields, newField] } : section
       )
     }));
@@ -143,29 +143,29 @@ function FormBuilderContent() {
 
   if (isLoading) return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      <p style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>Initialisation de l'éditeur...</p>
+      <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)' }}>Initialisation de l'éditeur...</p>
     </div>
   );
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="formbuilder-shell" style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       {/* Header SEAMLESS */}
-      <header style={{ 
-        background: 'var(--color-background-primary)', 
-        borderBottom: '0.5px solid var(--color-border-tertiary)', 
-        padding: '0.75rem 1.5rem', 
-        display: 'flex', 
-        alignItems: 'center', 
+      <header style={{
+        background: 'var(--color-background-primary)',
+        borderBottom: '0.5px solid var(--color-border-tertiary)',
+        padding: '0.75rem 1.5rem',
+        display: 'flex',
+        alignItems: 'center',
         justifyContent: 'space-between',
         zIndex: 30
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-          <button 
-            onClick={() => router.back()} 
-            style={{ 
-              padding: '8px', 
-              background: 'transparent', 
-              border: '0.5px solid var(--color-border-tertiary)', 
+          <button
+            onClick={() => router.back()}
+            style={{
+              padding: '8px',
+              background: 'transparent',
+              border: '0.5px solid var(--color-border-tertiary)',
               borderRadius: 'var(--border-radius-md)',
               cursor: 'pointer',
               color: 'var(--color-text-secondary)'
@@ -173,15 +173,15 @@ function FormBuilderContent() {
           >
             <ArrowLeft size={18} />
           </button>
-          
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', paddingRight: '1.5rem', borderRight: '0.5px solid var(--color-border-tertiary)' }}>
             <div style={{ padding: '8px', background: 'var(--color-background-info)', borderRadius: '8px', display: 'flex' }}>
               <FileText size={18} color="var(--color-text-info)" />
             </div>
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', fontWeight: 500, lineHeight: 1 }}>Formulaire</div>
-              <input 
-                style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', background: 'transparent', border: 'none', padding: 0, marginTop: '4px' }}
+              <div style={{ fontSize: '15px', color: 'var(--color-text-tertiary)', fontWeight: 600, lineHeight: 1 }}>Formulaire</div>
+              <input
+                style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)', background: 'transparent', border: 'none', padding: 0, marginTop: '4px' }}
                 value={form.title}
                 onChange={(e) => setForm(prev => ({ ...prev, title: e.target.value }))}
               />
@@ -203,8 +203,8 @@ function FormBuilderContent() {
                   gap: '8px',
                   padding: '6px 16px',
                   borderRadius: '6px',
-                  fontSize: '13px',
-                  fontWeight: 500,
+                  fontSize: '15px',
+                  fontWeight: 600,
                   cursor: 'pointer',
                   border: 'none',
                   background: activeTab === tab.id ? 'var(--color-background-primary)' : 'transparent',
@@ -220,32 +220,32 @@ function FormBuilderContent() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button 
+          <button
             onClick={copyToClipboard}
-            style={{ 
-              padding: '8px 16px', 
-              fontSize: '13px', 
-              fontWeight: 500, 
-              color: 'var(--color-text-secondary)', 
-              background: 'transparent', 
-              border: '0.5px solid var(--color-border-tertiary)', 
+            style={{
+              padding: '8px 16px',
+              fontSize: '15px',
+              fontWeight: 600,
+              color: 'var(--color-text-secondary)',
+              background: 'transparent',
+              border: '0.5px solid var(--color-border-tertiary)',
               borderRadius: 'var(--border-radius-md)',
               cursor: 'pointer'
             }}
           >
             Lien public
           </button>
-          
-          <button 
-            onClick={handleSave} 
+
+          <button
+            onClick={handleSave}
             disabled={isSaving}
-            style={{ 
-              padding: '8px 16px', 
-              fontSize: '13px', 
-              fontWeight: 500, 
-              color: 'var(--color-text-info)', 
-              background: 'var(--color-background-info)', 
-              border: '0.5px solid var(--color-border-info)', 
+            style={{
+              padding: '8px 16px',
+              fontSize: '15px',
+              fontWeight: 600,
+              color: 'var(--color-text-info)',
+              background: 'var(--color-background-info)',
+              border: '0.5px solid var(--color-border-info)',
               borderRadius: 'var(--border-radius-md)',
               cursor: 'pointer',
               display: 'flex',
@@ -255,17 +255,17 @@ function FormBuilderContent() {
           >
             <Save size={14} /> {isSaving ? 'Enregistrement...' : 'Enregistrer'}
           </button>
-          
-          <button 
+
+          <button
             onClick={handlePublish}
             disabled={isSaving}
-            style={{ 
-              padding: '8px 20px', 
-              fontSize: '13px', 
-              fontWeight: 500, 
-              color: '#ffffff', 
-              background: 'var(--c-purple-600)', 
-              border: 'none', 
+            style={{
+              padding: '8px 20px',
+              fontSize: '15px',
+              fontWeight: 600,
+              color: '#ffffff',
+              background: 'var(--c-purple-600)',
+              border: 'none',
               borderRadius: 'var(--border-radius-md)',
               cursor: 'pointer'
             }}
@@ -287,13 +287,13 @@ function FormBuilderContent() {
             <div style={{ height: '100%', overflowY: 'auto', padding: '3rem 2rem' }}>
               <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
                 {/* Step Navigator FLAT */}
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '8px', 
-                  background: 'var(--color-background-primary)', 
-                  border: '0.5px solid var(--color-border-tertiary)', 
-                  padding: '6px', 
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: 'var(--color-background-primary)',
+                  border: '0.5px solid var(--color-border-tertiary)',
+                  padding: '6px',
                   borderRadius: 'var(--border-radius-lg)',
                   width: 'fit-content',
                   margin: '0 auto 4rem auto'
@@ -303,8 +303,8 @@ function FormBuilderContent() {
                     style={{
                       padding: '8px 20px',
                       borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: 500,
+                      fontSize: '15px',
+                      fontWeight: 600,
                       cursor: 'pointer',
                       border: 'none',
                       display: 'flex',
@@ -316,7 +316,7 @@ function FormBuilderContent() {
                   >
                     <Sparkles size={14} /> Introduction
                   </button>
-                  
+
                   <div style={{ width: '0.5px', height: '16px', background: 'var(--color-border-tertiary)' }} />
 
                   {form.sections.map((section, idx) => (
@@ -326,8 +326,8 @@ function FormBuilderContent() {
                       style={{
                         padding: '8px 20px',
                         borderRadius: '8px',
-                        fontSize: '13px',
-                        fontWeight: 500,
+                        fontSize: '15px',
+                        fontWeight: 600,
                         cursor: 'pointer',
                         border: 'none',
                         display: 'flex',
@@ -345,8 +345,8 @@ function FormBuilderContent() {
                 {activeStepIdx === -1 ? (
                   <IntroEditor form={form} onUpdateIntro={handleUpdateIntro} onUpdateTheme={handleUpdateTheme} onUpdateStyle={handleUpdateStyle} />
                 ) : (
-                  <FormCanvas 
-                    form={form} 
+                  <FormCanvas
+                    form={form}
                     selectedField={selectedField}
                     onSelectField={setSelectedField}
                     activeStepIdx={activeStepIdx}
@@ -392,7 +392,7 @@ function FormBuilderContent() {
 
         {selectedField && activeTab === 'edit' && activeStepIdx !== -1 && (
           <aside style={{ width: '360px', borderLeft: '0.5px solid var(--color-border-tertiary)', background: 'var(--color-background-primary)', overflowY: 'auto' }}>
-            <FieldConfigPanel 
+            <FieldConfigPanel
               field={selectedField}
               allFields={form.sections.flatMap(s => s.fields)}
               onUpdateField={(id, up) => setForm(prev => ({

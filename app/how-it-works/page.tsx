@@ -37,7 +37,7 @@ const FeatureSection = ({
       <h2 style={{ fontSize: '32px', fontWeight: 900, marginBottom: '1.5rem', letterSpacing: '-0.03em', lineHeight: '1.1' }}>{title}</h2>
       <p style={{ fontSize: '17px', color: 'var(--color-text-secondary)', lineHeight: '1.7', marginBottom: '2rem' }}>{description}</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {["IntÃ©gration native", "Synchronisation temps rÃ©el", "OptimisÃ© mobile"].map((text, i) => (
+        {["Intégration native", "Synchronisation temps réel", "Optimisé mobile"].map((text, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', fontWeight: 600, color: 'var(--color-text-primary)' }}>
             <CheckCircle2 size={16} color={`var(--c-${color}-600)`} /> {text}
           </div>
@@ -85,19 +85,19 @@ export default function HowItWorksPage() {
           fontSize: '12px', fontWeight: 700, color: 'var(--color-text-secondary)',
           textDecoration: 'none', marginBottom: '3rem'
         }}>
-          <ArrowLeft size={14} /> Retour Ã  l'accueil
+          <ArrowLeft size={14} /> Retour à l'accueil
         </Link>
-        <h1 style={{ fontSize: '56px', fontWeight: 900, letterSpacing: '-0.05em', marginBottom: '1.5rem' }}>Comment Ã§a fonctionne ?</h1>
+        <h1 style={{ fontSize: '56px', fontWeight: 900, letterSpacing: '-0.05em', marginBottom: '1.5rem' }}>Comment ça fonctionne ?</h1>
         <p style={{ fontSize: '20px', color: 'var(--color-text-secondary)', maxWidth: '640px', margin: '0 auto', lineHeight: '1.6' }}>
-          DÃ©couvrez la puissance de notre infrastructure modulaire conÃ§ue pour les professionnels de l'Ã©vÃ©nementiel.
+          Découvrez la puissance de notre infrastructure modulaire conçue pour les professionnels de l'événementiel.
         </p>
       </section>
 
       {/* â”€â”€ Step 1: Planning â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <FeatureSection 
-        title="Planification Logistique de PrÃ©cision"
-        subtitle="Ã‰tape 01 // Configuration"
-        description="CrÃ©ez votre Ã©vÃ©nement en quelques secondes. DÃ©finissez les modalitÃ©s (prÃ©sentiel, virtuel ou hybride), gÃ©rez les lieux et personnalisez chaque dÃ©tail de votre fiche technique."
+        title="Planification Logistique de Précision"
+        subtitle="Étape 01 // Configuration"
+        description="Créez votre événement en quelques secondes. Définissez les modalités (présentiel, virtuel ou hybride), gérez les lieux et personnalisez chaque détail de votre fiche technique."
         icon={Calendar}
         color="purple"
       >
@@ -125,8 +125,8 @@ export default function HowItWorksPage() {
       {/* â”€â”€ Step 2: Timeline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <FeatureSection 
         title="Timeline Interactive & Modulaire"
-        subtitle="Ã‰tape 02 // DÃ©roulement"
-        description="Structurez votre programme avec un Ã©diteur rÃ©cursif. Ajoutez des sessions, des pauses et des jalons. Vos participants voient la progression en temps rÃ©el."
+        subtitle="Étape 02 // Déroulement"
+        description="Structurez votre programme avec un éditeur récursif. Ajoutez des sessions, des pauses et des jalons. Vos participants voient la progression en temps réel."
         icon={GanttChartSquare}
         color="teal"
         reversed
@@ -152,9 +152,9 @@ export default function HowItWorksPage() {
 
       {/* â”€â”€ Step 3: Form Builder â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <FeatureSection 
-        title="Constructeur de Formulaire AvancÃ©"
-        subtitle="Ã‰tape 03 // Acquisition"
-        description="CrÃ©ez des formulaires sur mesure avec logique conditionnelle. Choisissez parmi 5 thÃ¨mes (Cyberpunk, NÃ©obrutalisme...) et collectez les donnÃ©es de vos participants."
+        title="Constructeur de Formulaire Avancé"
+        subtitle="Étape 03 // Acquisition"
+        description="Créez des formulaires sur mesure avec logique conditionnelle. Choisissez parmi 5 thèmes (Cyberpunk, Néobrutalisme...) et collectez les données de vos participants."
         icon={Layout}
         color="pink"
       >
@@ -178,9 +178,9 @@ export default function HowItWorksPage() {
 
       {/* â”€â”€ Step 4: Marketplace â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <FeatureSection 
-        title="Ã‰cosystÃ¨me & Marketplace"
-        subtitle="Ã‰tape 04 // Staffing"
-        description="Recrutez du staff, trouvez des prestataires et gÃ©rez vos sponsors directement depuis la plateforme. Un Ã©cosystÃ¨me complet pour alimenter vos projets."
+        title="Écosystème & Marketplace"
+        subtitle="Étape 04 // Staffing"
+        description="Recrutez du staff, trouvez des prestataires et gérez vos sponsors directement depuis la plateforme. Un écosystème complet pour alimenter vos projets."
         icon={Users}
         color="amber"
         reversed
@@ -194,7 +194,7 @@ export default function HowItWorksPage() {
             </div>
           ))}
           <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', padding: '12px 24px', background: 'white', borderRadius: 'full', border: '1px solid var(--c-amber-600)', color: 'var(--c-amber-600)', fontSize: '12px', fontWeight: 900, boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }}>
-            MATCH_FOUND â†—
+            MATCH_FOUND ↗
           </div>
         </div>
       </FeatureSection>
@@ -215,9 +215,9 @@ export default function HowItWorksPage() {
           <div style={{ position: 'absolute', top: 0, right: 0, padding: '2rem', opacity: 0.1 }}>
             <Rocket size={120} strokeWidth={1} />
           </div>
-          <h2 style={{ fontSize: '36px', fontWeight: 900, marginBottom: '1.5rem', letterSpacing: '-0.04em' }}>PrÃªt Ã  transformer vos Ã©vÃ©nements ?</h2>
+          <h2 style={{ fontSize: '36px', fontWeight: 900, marginBottom: '1.5rem', letterSpacing: '-0.04em' }}>Prêt à transformer vos événements ?</h2>
           <p style={{ fontSize: '18px', color: 'var(--color-text-secondary)', marginBottom: '3rem' }}>
-            Rejoignez des centaines d'organisateurs qui font confiance Ã  EventFlow Pro pour leur infrastructure digitale.
+            Rejoignez des centaines d'organisateurs qui font confiance à EventFlow Pro pour leur infrastructure digitale.
           </p>
           <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
             <Link href="/events/new" style={{
@@ -226,7 +226,7 @@ export default function HowItWorksPage() {
               textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px',
               boxShadow: '0 10px 20px var(--c-purple-600)30'
             }}>
-              DÃ©marrer maintenant <Rocket size={18} />
+              Démarrer maintenant <Rocket size={18} />
             </Link>
           </div>
         </div>
@@ -241,7 +241,7 @@ export default function HowItWorksPage() {
           <Zap size={18} color="var(--c-purple-600)" />
           <span style={{ fontWeight: 900, fontSize: '14px', textTransform: 'uppercase', letterSpacing: '0.1em' }}>EventFlow Pro</span>
         </div>
-        <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>Â© 2026 EventFlow Infrastructure. All rights reserved.</p>
+        <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>© 2026 EventFlow Infrastructure. All rights reserved.</p>
       </footer>
 
       <style jsx global>{`

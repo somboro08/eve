@@ -63,7 +63,7 @@ const RenderFormField = ({ field, value, onChange, theme, style }: { field: Form
               style={{ ...baseStyle, appearance: 'none', paddingRight: '40px' }} 
               required={field.required}
             >
-              <option value="">{field.placeholder || 'SÃ©lectionnez une option'}</option>
+              <option value="">{field.placeholder || 'Sélectionnez une option'}</option>
               {field.options?.map((opt, i) => <option key={i} value={opt.value}>{opt.label}</option>)}
             </select>
             <div style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--color-text-tertiary)' }}>
@@ -278,7 +278,7 @@ export default function PublicFormPage() {
         <h1 style={{ fontSize: '28px', fontWeight: 800, color: formConfig.style.textColor, marginBottom: '1rem', textTransform: formConfig.theme === 'cyber' ? 'uppercase' : 'none' }}>Success!</h1>
         <p style={{ color: 'var(--color-text-secondary)', marginBottom: '3rem', fontSize: '16px' }}>{formConfig.thankYouMessage}</p>
         <button onClick={() => window.location.reload()} style={{ fontSize: '14px', fontWeight: 700, color: formConfig.style.primaryColor, background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>
-          Envoyer une autre rÃ©ponse
+          Envoyer une autre réponse
         </button>
       </div>
     </div>
@@ -482,7 +482,7 @@ export default function PublicFormPage() {
         <div style={{ marginTop: '3rem', textAlign: 'center', opacity: 0.6 }}>
           <p style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
             <Sparkles size={12} style={{ display: 'inline', marginRight: '8px' }} />
-            PropulsÃ© par EventFlow Pro
+            Propulsé par EventFlow Pro
           </p>
         </div>
       </div>

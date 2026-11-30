@@ -89,15 +89,16 @@
     background-color: var(--color-background-tertiary);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
-    font-weight: 400;
-    line-height: 1.7;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
   }
 
   /* Base typography only. Tailwind text-* utilities (layer utilities) still win. */
-  h1 { font-size: 1.75rem; font-weight: 600; line-height: 1.25; }
-  h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
-  h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+  h1 { font-size: 2rem; font-weight: 700; line-height: 1.2; }
+  h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+  h3 { font-size: 1.25rem; font-weight: 650; line-height: 1.3; }
 
   ::selection {
     background: var(--c-purple-50);
@@ -222,6 +223,25 @@
   background: var(--color-background-tertiary);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
+}
+
+/* Keep compact editor controls legible while preserving dense canvas layouts. */
+.home-page { font-size: 1.0625rem; }
+.home-page p { font-weight: 500; }
+.home-page h1,
+.home-page h2,
+.home-page h3 { font-weight: 700; }
+
+.formbuilder-shell {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.formbuilder-shell button,
+.formbuilder-shell input,
+.formbuilder-shell select,
+.formbuilder-shell textarea {
+  font-weight: 500;
 }
 
 @keyframes fadeIn {

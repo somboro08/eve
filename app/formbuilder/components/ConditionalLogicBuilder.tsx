@@ -70,14 +70,14 @@ const inputStyle: React.CSSProperties = {
   background: "var(--color-background-primary)",
   border: "0.5px solid var(--color-border-tertiary)",
   borderRadius: "var(--border-radius-md)",
-  fontSize: "13px",
+  fontSize: "15px",
   color: "var(--color-text-primary)",
   outline: "none",
 };
 
 const labelStyle: React.CSSProperties = {
   display: "block",
-  fontSize: "11px",
+  fontSize: "14px",
   fontWeight: 600,
   letterSpacing: "0.04em",
   textTransform: "uppercase",
@@ -287,7 +287,7 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                 Logique conditionnelle
               </h1>
             </div>
-            <p style={{ fontSize: "13px", color: "var(--color-text-tertiary)", margin: "8px 0 0 0", maxWidth: "620px" }}>
+            <p style={{ fontSize: "15px", color: "var(--color-text-tertiary)", margin: "8px 0 0 0", maxWidth: "620px" }}>
               Affichez ou masquez un champ selon les réponses précédentes. Les règles sont
               enregistrées avec le formulaire et appliquées dans l&apos;aperçu comme sur le lien public.
             </p>
@@ -296,17 +296,17 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
           <div style={{ display: "flex", gap: "10px" }}>
             <div style={{ padding: "10px 16px", background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", textAlign: "center" }}>
               <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--color-text-primary)" }}>{configuredFields.length}</div>
-              <div style={{ fontSize: "11px", color: "var(--color-text-tertiary)" }}>champ(s) conditionné(s)</div>
+              <div style={{ fontSize: "14px", color: "var(--color-text-tertiary)" }}>champ(s) conditionné(s)</div>
             </div>
             <div style={{ padding: "10px 16px", background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", textAlign: "center" }}>
               <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--color-text-primary)" }}>{totalRules}</div>
-              <div style={{ fontSize: "11px", color: "var(--color-text-tertiary)" }}>règle(s)</div>
+              <div style={{ fontSize: "14px", color: "var(--color-text-tertiary)" }}>règle(s)</div>
             </div>
           </div>
         </div>
 
         {targetFields.length < 2 && (
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "14px 16px", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", fontSize: "13px", color: "var(--color-text-secondary)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "14px 16px", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", fontSize: "15px", color: "var(--color-text-secondary)" }}>
             <AlertCircle size={16} />
             Ajoutez au moins deux champs au formulaire pour créer une condition.
           </div>
@@ -316,14 +316,14 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
         {targetFields.length >= 2 && (
           <section style={{ background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)", overflow: "hidden" }}>
             <div style={{ padding: "14px 18px", borderBottom: "0.5px solid var(--color-border-tertiary)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text-primary)" }}>
+              <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--color-text-primary)" }}>
                 {builder.editingIndex !== null ? "Modifier la condition" : "Nouvelle condition"}
               </div>
               {builder.editingIndex !== null && (
                 <button
                   type="button"
                   onClick={resetBuilder}
-                  style={{ fontSize: "12px", color: "var(--color-text-tertiary)", background: "transparent", border: "none", cursor: "pointer" }}
+                  style={{ fontSize: "15px", color: "var(--color-text-tertiary)", background: "transparent", border: "none", cursor: "pointer" }}
                 >
                   Annuler la modification
                 </button>
@@ -453,7 +453,7 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                     border: "none",
                     background: canSubmit ? "var(--c-purple-600)" : "var(--color-border-tertiary)",
                     color: canSubmit ? "#ffffff" : "var(--color-text-tertiary)",
-                    fontSize: "13px",
+                    fontSize: "15px",
                     fontWeight: 600,
                     cursor: canSubmit ? "pointer" : "not-allowed",
                   }}
@@ -464,7 +464,7 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
               </div>
             </div>
 
-            <div style={{ padding: "12px 18px", background: "var(--color-background-secondary)", borderTop: "0.5px solid var(--color-border-tertiary)", fontSize: "12px", color: "var(--color-text-secondary)" }}>
+            <div style={{ padding: "12px 18px", background: "var(--color-background-secondary)", borderTop: "0.5px solid var(--color-border-tertiary)", fontSize: "15px", color: "var(--color-text-secondary)" }}>
               {targetField ? (
                 <>
                   <strong style={{ color: "var(--color-text-primary)" }}>{targetField.label}</strong>{" "}
@@ -487,10 +487,10 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
           {configuredFields.length === 0 ? (
             <div style={{ padding: "3rem 1.5rem", textAlign: "center", background: "var(--color-background-primary)", border: "0.5px dashed var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)" }}>
               <Zap size={28} strokeWidth={1.5} color="var(--color-text-tertiary)" style={{ margin: "0 auto 12px" }} />
-              <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--color-text-primary)", marginBottom: "6px" }}>
+              <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-text-primary)", marginBottom: "6px" }}>
                 Aucune règle pour le moment
               </div>
-              <p style={{ fontSize: "12px", color: "var(--color-text-tertiary)", margin: 0 }}>
+              <p style={{ fontSize: "15px", color: "var(--color-text-tertiary)", margin: 0 }}>
                 Créez votre première condition pour rendre le formulaire plus intelligent.
               </p>
             </div>
@@ -511,7 +511,7 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "14px" }}>
                     <div>
                       <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-text-primary)" }}>{field.label}</div>
-                      <div style={{ fontSize: "11px", color: "var(--color-text-tertiary)", marginTop: "2px" }}>
+                      <div style={{ fontSize: "14px", color: "var(--color-text-tertiary)", marginTop: "2px" }}>
                         {sectionTitle} · {FIELD_TYPE_LABELS[field.type] ?? field.type}
                       </div>
                     </div>
@@ -520,7 +520,7 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                       <select
                         value={logic.action}
                         onChange={(event) => handleActionChange(field.id, event.target.value as Action)}
-                        style={{ ...inputStyle, width: "auto", padding: "6px 10px", fontSize: "12px" }}
+                        style={{ ...inputStyle, width: "auto", padding: "6px 10px", fontSize: "15px" }}
                       >
                         <option value="show">Afficher</option>
                         <option value="hide">Masquer</option>
@@ -528,7 +528,7 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                       <select
                         value={logic.strategy}
                         onChange={(event) => handleStrategyChange(field.id, event.target.value as Strategy)}
-                        style={{ ...inputStyle, width: "auto", padding: "6px 10px", fontSize: "12px" }}
+                        style={{ ...inputStyle, width: "auto", padding: "6px 10px", fontSize: "15px" }}
                       >
                         <option value="all">Toutes</option>
                         <option value="any">Au moins une</option>
@@ -542,8 +542,8 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                           border: "0.5px solid var(--color-border-tertiary)",
                           background: logic.enabled ? "var(--color-background-info)" : "var(--color-background-secondary)",
                           color: logic.enabled ? "var(--color-text-info)" : "var(--color-text-tertiary)",
-                          fontSize: "12px",
-                          fontWeight: 500,
+                          fontSize: "15px",
+                          fontWeight: 600,
                           cursor: "pointer",
                         }}
                       >
@@ -577,13 +577,13 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                             borderRadius: "var(--border-radius-md)",
                           }}
                         >
-                          <div style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>
+                          <div style={{ fontSize: "15px", color: "var(--color-text-secondary)" }}>
                             <span style={{ color: "var(--color-text-tertiary)" }}>Si </span>
                             <strong style={{ color: "var(--color-text-primary)" }}>
                               {source?.label ?? "Champ supprimé"}
                             </strong>{" "}
                             {OPERATOR_LABELS[rule.operator]}{" "}
-                            <span style={{ padding: "2px 7px", background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "999px", fontWeight: 500 }}>
+                            <span style={{ padding: "2px 7px", background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "999px", fontWeight: 600 }}>
                               {String(rule.value)}
                             </span>
                           </div>
@@ -614,7 +614,7 @@ export default function ConditionalLogicBuilder({ form, onChange }: ConditionalL
                   <button
                     type="button"
                     onClick={() => handleAddCondition(field.id)}
-                    style={{ marginTop: "10px", display: "inline-flex", alignItems: "center", gap: "6px", padding: "6px 10px", borderRadius: "var(--border-radius-md)", border: "0.5px dashed var(--color-border-tertiary)", background: "transparent", color: "var(--color-text-info)", fontSize: "12px", fontWeight: 500, cursor: "pointer" }}
+                    style={{ marginTop: "10px", display: "inline-flex", alignItems: "center", gap: "6px", padding: "6px 10px", borderRadius: "var(--border-radius-md)", border: "0.5px dashed var(--color-border-tertiary)", background: "transparent", color: "var(--color-text-info)", fontSize: "15px", fontWeight: 600, cursor: "pointer" }}
                   >
                     <Plus size={13} /> Ajouter une condition
                   </button>

@@ -60,15 +60,15 @@ export default function HomePage() {
   ];
 
   return (
-    <main>
+    <main className="home-page">
       
       {/* HERO SECTION - 2 COLUMNS */}
-      <section style={{ padding: '6rem 1.5rem 10rem 1.5rem' }}>
+      <section className="home-hero" style={{ padding: '6rem 1.5rem 10rem 1.5rem' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '4rem', alignItems: 'center' }}>
           {/* Left: Content */}
           <div>
-            <h1 style={{ marginBottom: '1.25rem', fontSize: '38px', letterSpacing: '-0.03em' }}>Pilotez tout votre écosystème.</h1>
-            <p style={{ color: 'var(--color-text-secondary)', maxWidth: '540px', marginBottom: '3rem', fontSize: '18px', fontWeight: 400, lineHeight: 1.6 }}>
+            <h1 style={{ marginBottom: '1.25rem', fontSize: '45px', letterSpacing: '-0.03em' }}>Pilotez tout votre écosystème.</h1>
+            <p style={{ color: 'var(--color-text-secondary)', maxWidth: '540px', marginBottom: '3rem', fontSize: '21px', fontWeight: 600, lineHeight: 1.6 }}>
               Console de gestion modulaire pour organisations exigeantes. 
               Centralisez vos opérations sur une interface native.
             </p>
@@ -78,8 +78,8 @@ export default function HomePage() {
                 background: 'var(--c-purple-600)',
                 borderRadius: 'var(--border-radius-md)',
                 padding: '12px 28px',
-                fontSize: '14px',
-                fontWeight: 500,
+                fontSize: '17px',
+                fontWeight: 600,
                 color: '#ffffff',
                 textDecoration: 'none',
                 display: 'inline-flex',
@@ -95,8 +95,8 @@ export default function HomePage() {
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: 'var(--border-radius-md)',
-                  fontSize: '12px',
-                  fontWeight: 500,
+                  fontSize: '14px',
+                  fontWeight: 600,
                   cursor: 'pointer',
                   transition: 'background 0.2s',
                   whiteSpace: 'nowrap'
@@ -110,8 +110,8 @@ export default function HomePage() {
                 border: '0.5px solid var(--color-border-tertiary)',
                 borderRadius: 'var(--border-radius-md)',
                 padding: '12px 28px',
-                fontSize: '14px',
-                fontWeight: 500,
+                fontSize: '17px',
+                fontWeight: 600,
                 color: 'var(--color-text-secondary)',
                 textDecoration: 'none'
               }}>
@@ -152,8 +152,8 @@ export default function HomePage() {
                   background: step === 2 ? 'var(--c-teal-50)' : 'var(--color-background-primary)',
                   border: '0.5px solid var(--color-border-tertiary)',
                   borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: 500,
+                  fontSize: '14px',
+                  fontWeight: 600,
                   color: step === 2 ? 'var(--c-teal-600)' : 'var(--color-text-secondary)',
                   cursor: 'pointer',
                   display: 'flex',
@@ -176,7 +176,7 @@ export default function HomePage() {
                         background: 'var(--color-background-primary)',
                         border: '0.5px solid var(--color-border-tertiary)',
                         borderRadius: '6px',
-                        fontSize: '11px',
+                        fontSize: '13px',
                         color: 'var(--color-text-tertiary)',
                         display: 'flex',
                         alignItems: 'center',
@@ -197,7 +197,7 @@ export default function HomePage() {
                     flexDirection: 'column',
                     gap: '12px'
                   }}>
-                    <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-tertiary)', borderBottom: '0.5px solid var(--color-border-tertiary)', paddingBottom: '8px', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-tertiary)', borderBottom: '0.5px solid var(--color-border-tertiary)', paddingBottom: '8px', marginBottom: '4px' }}>
                       Nouveau formulaire
                     </div>
                     {addedFields.map((field, i) => (
@@ -206,7 +206,7 @@ export default function HomePage() {
                         background: 'var(--color-background-secondary)',
                         borderRadius: '8px',
                         border: '0.5px solid var(--c-purple-600)',
-                        fontSize: '13px',
+                        fontSize: '15px',
                         color: 'var(--color-text-primary)',
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -224,7 +224,7 @@ export default function HomePage() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '11px',
+                      fontSize: '13px',
                       color: 'var(--color-text-tertiary)'
                     }}>
                       Déposer ici
@@ -244,10 +244,10 @@ export default function HomePage() {
                   gap: '1.5rem',
                   animation: 'slideIn 0.4s ease'
                 }}>
-                  <h3 style={{ fontSize: '16px', margin: 0 }}>Inscription à l'événement</h3>
+                  <h3 style={{ fontSize: '19px', margin: 0 }}>Inscription à l'événement</h3>
                   {addedFields.map((field, i) => (
                     <div key={i}>
-                      <label style={{ fontSize: '12px', color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>{field}</label>
+                      <label style={{ fontSize: '14px', color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>{field}</label>
                       <div style={{ height: '36px', background: 'var(--color-background-secondary)', borderRadius: '6px', border: '0.5px solid var(--color-border-tertiary)' }} />
                     </div>
                   ))}
@@ -257,8 +257,8 @@ export default function HomePage() {
                     background: 'var(--c-purple-600)',
                     color: '#ffffff',
                     borderRadius: '6px',
-                    fontSize: '13px',
-                    fontWeight: 500
+                    fontSize: '15px',
+                    fontWeight: 600
                   }}>Envoyer le formulaire ↗</button>
                 </div>
               )}
@@ -293,16 +293,16 @@ export default function HomePage() {
       }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '12px' }}>
           <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
-            <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Événements traités</div>
-            <div style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>1,200+</div>
+            <div style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Événements traités</div>
+            <div style={{ fontSize: '28px', fontWeight: 600, color: 'var(--color-text-primary)' }}>1,200+</div>
           </div>
           <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
-            <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Utilisateurs actifs</div>
-            <div style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>50k+</div>
+            <div style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Utilisateurs actifs</div>
+            <div style={{ fontSize: '28px', fontWeight: 600, color: 'var(--color-text-primary)' }}>50k+</div>
           </div>
           <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
-            <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Partenaires vérifiés</div>
-            <div style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>450+</div>
+            <div style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Partenaires vérifiés</div>
+            <div style={{ fontSize: '28px', fontWeight: 600, color: 'var(--color-text-primary)' }}>450+</div>
           </div>
         </div>
       </section>
@@ -317,7 +317,7 @@ export default function HomePage() {
             <div key={idx}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '2.5rem' }}>
                 <div style={{ width: '4px', height: '24px', borderRadius: '4px', background: `var(--c-${cat.color}-600)` }} />
-                <h2 style={{ fontSize: '18px', fontWeight: 500, margin: 0, color: 'var(--color-text-primary)' }}>{cat.title}</h2>
+                <h2 style={{ fontSize: '21px', fontWeight: 600, margin: 0, color: 'var(--color-text-primary)' }}>{cat.title}</h2>
               </div>
               
               <div style={{ 
@@ -354,9 +354,9 @@ export default function HomePage() {
                       }}>
                         <tool.icon size={16} strokeWidth={1.5} color={`var(--c-${cat.color}-600)`} />
                       </div>
-                      <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{tool.name}</h3>
+                      <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: 'var(--color-text-primary)' }}>{tool.name}</h3>
                     </div>
-                    <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: '1.6' }}>
+                    <p style={{ fontSize: '17px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: '1.6' }}>
                       {tool.desc}
                     </p>
                   </Link>
@@ -387,14 +387,14 @@ export default function HomePage() {
               background: 'var(--color-background-info)', 
               color: 'var(--color-text-info)', 
               borderRadius: 'var(--border-radius-md)',
-              fontSize: '12px',
-              fontWeight: 500,
+              fontSize: '14px',
+              fontWeight: 600,
               width: 'fit-content'
             }}>
               Module vedette
             </div>
-            <h2 style={{ fontSize: '24px', fontWeight: 500, margin: 0 }}>Form builder : moteur avancé</h2>
-            <p style={{ color: 'var(--color-text-secondary)', maxWidth: '540px', margin: 0, fontSize: '15px' }}>
+            <h2 style={{ fontSize: '28px', fontWeight: 600, margin: 0 }}>Form builder : moteur avancé</h2>
+            <p style={{ color: 'var(--color-text-secondary)', maxWidth: '540px', margin: 0, fontSize: '18px' }}>
               Créez des workflows complexes en quelques minutes. Systèmes de grille intelligents, logique conditionnelle et contrôle absolu sur vos données.
             </p>
             <Link href="/formbuilder" style={{
@@ -402,8 +402,8 @@ export default function HomePage() {
               color: '#ffffff',
               borderRadius: 'var(--border-radius-md)',
               padding: '12px 32px',
-              fontSize: '14px',
-              fontWeight: 500,
+              fontSize: '17px',
+              fontWeight: 600,
               textDecoration: 'none',
               width: 'fit-content',
               display: 'inline-flex'
@@ -426,28 +426,28 @@ export default function HomePage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '4rem' }}>
             <div style={{ maxWidth: '300px' }}>
               <img src="/eventflow6.svg" alt="Logo" style={{ height: '18px', marginBottom: '1.5rem', opacity: 0.9 }} />
-              <p style={{ fontSize: '13px', color: 'var(--color-text-tertiary)', lineHeight: '1.6' }}>
+              <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)', lineHeight: '1.6' }}>
                 Le standard pour la gestion d'écosystèmes complexes et les programmes d'innovation d'envergure.
               </p>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>Produit</span>
-                <Link href="/pricing" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Tarifs</Link>
-                <Link href="/formbuilder" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Form builder</Link>
+                <span style={{ fontSize: '17px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Produit</span>
+                <Link href="/pricing" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Tarifs</Link>
+                <Link href="/formbuilder" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Form builder</Link>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>Ressources</span>
-                <Link href="/docs" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Documentation</Link>
-                <Link href="/blog" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Blog</Link>
+                <span style={{ fontSize: '17px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Ressources</span>
+                <Link href="/docs" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Documentation</Link>
+                <Link href="/blog" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Blog</Link>
               </div>
             </div>
           </div>
           <div style={{ borderTop: '0.5px solid var(--color-border-tertiary)', paddingTop: '2.5rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+            <div style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>
               © 2026 Eventflow pro. Tous droits réservés.
             </div>
-            <div style={{ fontSize: '12px', color: 'var(--color-text-info)', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ fontSize: '14px', color: 'var(--color-text-info)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }} />
               Statut système : opérationnel
             </div>

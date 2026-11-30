@@ -3,13 +3,13 @@
 import React, { useState, useEffect } from 'react';
 import { FormField, LogicOperator } from '../types/form-types';
 import { FIELD_EXAMPLES, type FieldExample } from '../data/fieldExamples';
-import { 
-  Plus, 
-  Trash, 
-  Save, 
-  X, 
+import {
+  Plus,
+  Trash,
+  Save,
+  X,
   CheckCircle,
-  RefreshCw, 
+  RefreshCw,
   ChevronDown,
   ChevronUp,
   Zap,
@@ -118,14 +118,14 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
 
   const AccordionItem = ({ id, title, icon: Icon, children }: any) => (
     <div style={{ borderBottom: '0.5px solid var(--color-border-tertiary)' }}>
-      <button 
+      <button
         onClick={() => toggleAccordion(id)}
-        style={{ 
-          width: '100%', 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'space-between', 
-          padding: '1.25rem', 
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '1.25rem',
           background: activeAccordion === id ? 'var(--color-background-secondary)' : 'transparent',
           border: 'none',
           cursor: 'pointer',
@@ -133,9 +133,9 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ 
-            padding: '6px', 
-            borderRadius: '6px', 
+          <div style={{
+            padding: '6px',
+            borderRadius: '6px',
             background: activeAccordion === id ? 'var(--color-background-primary)' : 'var(--color-background-secondary)',
             display: 'flex',
             color: activeAccordion === id ? 'var(--color-text-info)' : 'var(--color-text-tertiary)',
@@ -143,7 +143,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
           }}>
             <Icon size={14} strokeWidth={1.5} />
           </div>
-          <span style={{ fontSize: '13px', fontWeight: 500, color: activeAccordion === id ? 'var(--color-text-primary)' : 'var(--color-text-secondary)' }}>
+          <span style={{ fontSize: '15px', fontWeight: 600, color: activeAccordion === id ? 'var(--color-text-primary)' : 'var(--color-text-secondary)' }}>
             {title}
           </span>
         </div>
@@ -166,14 +166,14 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
             <div style={{ padding: '6px', background: 'var(--color-background-info)', borderRadius: '6px', display: 'flex' }}>
               <Settings size={16} color="var(--color-text-info)" />
             </div>
-            <h3 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>Propriétés</h3>
+            <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Propriétés</h3>
           </div>
-          <p style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>ID: {field.id.slice(0, 8)} • {field.type}</p>
+          <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)' }}>ID: {field.id.slice(0, 8)} • {field.type}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {hasChanges && (
-            <button 
-              onClick={handleSave} 
+            <button
+              onClick={handleSave}
               style={{ padding: '8px', background: 'var(--color-text-info)', color: '#ffffff', borderRadius: '8px', border: 'none', cursor: 'pointer' }}
               title="Enregistrer"
             >
@@ -181,8 +181,8 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
             </button>
           )}
           {onClose && (
-            <button 
-              onClick={onClose} 
+            <button
+              onClick={onClose}
               style={{ padding: '8px', background: 'transparent', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', color: 'var(--color-text-tertiary)', cursor: 'pointer' }}
               title="Fermer"
             >
@@ -210,7 +210,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    fontSize: '12px',
+                    fontSize: '15px',
                     fontWeight: 600,
                     color: 'var(--color-text-info)',
                     marginBottom: '8px',
@@ -231,7 +231,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                   style={{
                     width: '100%',
                     padding: '10px 12px',
-                    fontSize: '13px',
+                    fontSize: '15px',
                     background: 'var(--color-background-primary)',
                     border: '0.5px solid var(--color-border-tertiary)',
                     borderRadius: 'var(--border-radius-md)',
@@ -249,7 +249,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                 <p
                   style={{
                     margin: '8px 0 0',
-                    fontSize: '11px',
+                    fontSize: '15px',
                     color: 'var(--color-text-tertiary)',
                     lineHeight: 1.5,
                   }}
@@ -259,26 +259,26 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
               </div>
             )}
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>Libellé du champ</label>
-              <input 
-                type="text" 
-                value={editedField.label} 
+              <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>Libellé du champ</label>
+              <input
+                type="text"
+                value={editedField.label}
                 onChange={(e) => handleChange('label', e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', fontSize: '13px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', outline: 'none' }}
+                style={{ width: '100%', padding: '10px 12px', fontSize: '15px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', outline: 'none' }}
               />
             </div>
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>Texte d'aide (Placeholder)</label>
-              <input 
-                type="text" 
-                value={editedField.placeholder || ''} 
+              <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>Texte d'aide (Placeholder)</label>
+              <input
+                type="text"
+                value={editedField.placeholder || ''}
                 onChange={(e) => handleChange('placeholder', e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', fontSize: '13px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', outline: 'none' }}
+                style={{ width: '100%', padding: '10px 12px', fontSize: '15px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', outline: 'none' }}
               />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)', border: '0.5px solid var(--color-border-tertiary)' }}>
-              <span style={{ fontSize: '12px', fontWeight: 500 }}>Obligatoire</span>
-              <button 
+              <span style={{ fontSize: '15px', fontWeight: 600 }}>Obligatoire</span>
+              <button
                 onClick={() => handleChange('required', !editedField.required)}
                 style={{ width: '36px', height: '20px', borderRadius: '10px', background: editedField.required ? 'var(--c-purple-600)' : 'var(--color-border-tertiary)', border: 'none', position: 'relative', cursor: 'pointer' }}
               >
@@ -290,7 +290,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
 
         <AccordionItem id="layout" title="Mise en page" icon={LayoutGrid}>
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--color-text-secondary)", textAlign: "center" }}>Largeur : {editedField.position.width}/12</label>
+            <label style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-text-secondary)", textAlign: "center" }}>Largeur : {editedField.position.width}/12</label>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px", background: "var(--color-background-secondary)", padding: "6px", borderRadius: "var(--border-radius-md)" }}>
               {[2, 3, 4, 6, 8, 12].map((w) => (
                 <button
@@ -299,7 +299,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                   style={{
                     padding: "8px",
                     fontSize: "11px",
-                    fontWeight: 500,
+                    fontWeight: 600,
                     borderRadius: "6px",
                     cursor: "pointer",
                     background: editedField.position.width === w ? "var(--color-background-primary)" : "transparent",
@@ -321,9 +321,9 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                 {(editedField.options || []).map((opt, idx) => (
                   <div key={idx} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                     <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "4px" }}>
-                      <input 
-                        type="text" 
-                        value={opt.label} 
+                      <input
+                        type="text"
+                        value={opt.label}
                         onChange={(e) => {
                           const newOpts = [...(editedField.options || [])];
                           newOpts[idx] = { ...newOpts[idx], label: e.target.value, value: e.target.value.toLowerCase().replace(/\s+/g, '_') };
@@ -333,7 +333,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                         style={{ width: "100%", padding: "8px 10px", fontSize: "12px", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "6px", outline: "none" }}
                       />
                     </div>
-                    <button 
+                    <button
                       onClick={() => {
                         const newOpts = (editedField.options || []).filter((_, i) => i !== idx);
                         handleChange('options', newOpts);
@@ -345,12 +345,12 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                   </div>
                 ))}
               </div>
-              <button 
+              <button
                 onClick={() => {
                   const newOpts = [...(editedField.options || []), { label: `Option ${(editedField.options?.length || 0) + 1}`, value: `opt_${(editedField.options?.length || 0) + 1}` }];
                   handleChange('options', newOpts);
                 }}
-                style={{ width: "100%", padding: "10px", background: "transparent", border: "0.5px dashed var(--color-border-primary)", borderRadius: "var(--border-radius-md)", fontSize: "12px", fontWeight: 500, color: "var(--color-text-info)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
+                style={{ width: "100%", padding: "10px", background: "transparent", border: "0.5px dashed var(--color-border-primary)", borderRadius: "var(--border-radius-md)", fontSize: "12px", fontWeight: 600, color: "var(--color-text-info)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
               >
                 <Plus size={14} /> Ajouter un choix
               </button>
@@ -361,8 +361,8 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
         <AccordionItem id="logic" title="Logique & Conditions" icon={Zap}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: editedField.logic?.enabled ? 'var(--color-background-info)' : 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)', border: '0.5px solid var(--color-border-tertiary)' }}>
-              <span style={{ fontSize: '12px', fontWeight: 500 }}>Activer la logique</span>
-              <button 
+              <span style={{ fontSize: '15px', fontWeight: 600 }}>Activer la logique</span>
+              <button
                 onClick={() => handleLogicChange({ enabled: !editedField.logic?.enabled })}
                 style={{ width: '36px', height: '20px', borderRadius: '10px', background: editedField.logic?.enabled ? 'var(--c-purple-600)' : 'var(--color-border-tertiary)', border: 'none', position: 'relative', cursor: 'pointer' }}
               >
@@ -373,18 +373,18 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
             {editedField.logic?.enabled && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <select 
-                    value={editedField.logic?.action || 'show'} 
+                  <select
+                    value={editedField.logic?.action || 'show'}
                     onChange={(e) => handleLogicChange({ action: e.target.value })}
-                    style={{ flex: 1, padding: '8px', fontSize: '12px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
+                    style={{ flex: 1, padding: '8px', fontSize: '15px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
                   >
                     <option value="show">Afficher</option>
                     <option value="hide">Masquer</option>
                   </select>
-                  <select 
-                    value={editedField.logic?.strategy || 'all'} 
+                  <select
+                    value={editedField.logic?.strategy || 'all'}
                     onChange={(e) => handleLogicChange({ strategy: e.target.value })}
-                    style={{ flex: 1, padding: '8px', fontSize: '12px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
+                    style={{ flex: 1, padding: '8px', fontSize: '15px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
                   >
                     <option value="all">TOUTES</option>
                     <option value="any">UNE DES</option>
@@ -394,16 +394,16 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {editedField.logic?.rules.map((rule, idx) => (
                     <div key={idx} style={{ padding: '1rem', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', position: 'relative' }}>
-                      <button 
+                      <button
                         onClick={() => removeLogicRule(idx)}
                         style={{ position: 'absolute', top: '8px', right: '8px', background: 'transparent', border: 'none', color: 'var(--color-text-tertiary)', cursor: 'pointer' }}
                       >
                         <Trash size={12} />
                       </button>
-                      <select 
+                      <select
                         value={rule.fieldId}
                         onChange={(e) => updateLogicRule(idx, { fieldId: e.target.value })}
-                        style={{ width: '100%', padding: '8px', fontSize: '12px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '6px', outline: 'none', marginBottom: '8px' }}
+                        style={{ width: '100%', padding: '8px', fontSize: '15px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '6px', outline: 'none', marginBottom: '8px' }}
                       >
                         <option value="">Champ cible...</option>
                         {allFields.filter(f => f.id !== editedField.id).map(f => (
@@ -411,30 +411,30 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
                         ))}
                       </select>
                       <div style={{ display: 'flex', gap: '8px' }}>
-                        <select 
+                        <select
                           value={rule.operator}
                           onChange={(e) => updateLogicRule(idx, { operator: e.target.value })}
-                          style={{ flex: 1, padding: '8px', fontSize: '11px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '6px', outline: 'none' }}
+                          style={{ flex: 1, padding: '8px', fontSize: '15px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '6px', outline: 'none' }}
                         >
                           <option value="equals">Égal à</option>
                           <option value="notEquals">Différent</option>
                           <option value="contains">Contient</option>
                         </select>
-                        <input 
+                        <input
                           type="text"
                           value={rule.value}
                           onChange={(e) => updateLogicRule(idx, { value: e.target.value })}
                           placeholder="Valeur..."
-                          style={{ flex: 1, padding: '8px', fontSize: '11px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '6px', outline: 'none' }}
+                          style={{ flex: 1, padding: '8px', fontSize: '15px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '6px', outline: 'none' }}
                         />
                       </div>
                     </div>
                   ))}
                 </div>
-                
-                <button 
+
+                <button
                   onClick={addLogicRule}
-                  style={{ width: '100%', padding: '12px', background: 'transparent', border: '0.5px dashed var(--color-border-primary)', borderRadius: 'var(--border-radius-md)', fontSize: '12px', fontWeight: 500, color: 'var(--color-text-tertiary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                  style={{ width: '100%', padding: '12px', background: 'transparent', border: '0.5px dashed var(--color-border-primary)', borderRadius: 'var(--border-radius-md)', fontSize: '15px', fontWeight: 600, color: 'var(--color-text-tertiary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                 >
                   <Plus size={14} /> Ajouter une règle
                 </button>
@@ -451,7 +451,7 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({ field, allFields, o
             setEditedField(defaults);
             setHasChanges(true);
           }}
-          style={{ width: '100%', padding: '12px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', fontSize: '13px', fontWeight: 500, color: 'var(--color-text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+          style={{ width: '100%', padding: '12px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', fontSize: '15px', fontWeight: 600, color: 'var(--color-text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
         >
           <RefreshCw size={14} /> Réinitialiser
         </button>

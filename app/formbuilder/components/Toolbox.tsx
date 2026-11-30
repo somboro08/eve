@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { 
-  Type, 
-  Mail, 
-  Phone, 
-  Calendar, 
+import {
+  Type,
+  Mail,
+  Phone,
+  Calendar,
   FileText,
   CheckSquare,
-  Radio, 
+  Radio,
   ChevronDown,
   Upload,
   Layout,
@@ -69,25 +69,25 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--color-background-primary)' }}>
       {/* Header Module */}
       <div style={{ padding: '1.5rem', borderBottom: '0.5px solid var(--color-border-tertiary)' }}>
-        <h3 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '4px' }}>Composants</h3>
-        <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>Glissez ou cliquez pour ajouter</p>
+        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '4px' }}>Composants</h3>
+        <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)' }}>Glissez ou cliquez pour ajouter</p>
       </div>
 
       {/* Search Module */}
       <div style={{ padding: '1rem', borderBottom: '0.5px solid var(--color-border-tertiary)' }}>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
           <Search size={14} style={{ position: 'absolute', left: '12px', color: 'var(--color-text-tertiary)' }} />
-          <input 
-            type="text" 
-            placeholder="Rechercher..." 
+          <input
+            type="text"
+            placeholder="Rechercher..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ 
-              width: '100%', 
-              padding: '8px 12px 8px 36px', 
-              fontSize: '13px', 
-              background: 'var(--color-background-secondary)', 
-              border: '0.5px solid var(--color-border-tertiary)', 
+            style={{
+              width: '100%',
+              padding: '8px 12px 8px 36px',
+              fontSize: '15px',
+              background: 'var(--color-background-secondary)',
+              border: '0.5px solid var(--color-border-tertiary)',
               borderRadius: 'var(--border-radius-md)',
               outline: 'none',
               color: 'var(--color-text-primary)'
@@ -110,8 +110,8 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
               gap: '6px',
               padding: '6px',
               borderRadius: '6px',
-              fontSize: '12px',
-              fontWeight: 500,
+              fontSize: '15px',
+              fontWeight: 600,
               cursor: 'pointer',
               border: 'none',
               background: activeCategory === cat.id ? 'var(--color-background-primary)' : 'transparent',
@@ -147,9 +147,9 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
             onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--color-border-secondary)'}
             onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--color-border-tertiary)'}
           >
-            <div style={{ 
-              padding: '8px', 
-              borderRadius: '6px', 
+            <div style={{
+              padding: '8px',
+              borderRadius: '6px',
               background: `var(--c-${item.color || 'purple'}-50)`,
               display: 'flex',
               alignItems: 'center',
@@ -158,8 +158,8 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
               {getIcon(item.icon, item.color || 'purple')}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{item.label}</div>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
+              <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)' }}>{item.label}</div>
+              <div style={{ fontSize: '15px', color: 'var(--color-text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
             </div>
           </button>
         ))}

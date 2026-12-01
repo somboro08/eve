@@ -23,6 +23,7 @@ import {
   Sparkles,
   Link as LinkIcon,
   CheckCircle,
+  Plus,
 } from 'lucide-react';
 
 type TabType = 'edit' | 'preview' | 'settings';
@@ -48,7 +49,24 @@ function FormBuilderContent() {
       try {
         const data = await getFormById(formId);
         if (data && data.content) {
-          setForm(data.content as any);
+          const saved = data.content as Partial<FormConfig>;
+          setForm({
+            ...initialFormConfig,
+            ...saved,
+            id: data.id,
+            title: saved.title || data.name || initialFormConfig.title,
+            intro: {
+              ...initialFormConfig.intro,
+              ...(saved.intro || {}),
+              images: Array.isArray(saved.intro?.images) ? saved.intro.images : [],
+            },
+            style: { ...initialFormConfig.style, ...(saved.style || {}) },
+            header: Array.isArray(saved.header) ? saved.header : initialFormConfig.header,
+            sections: Array.isArray(saved.sections) ? saved.sections : initialFormConfig.sections,
+            status: data.status as FormConfig['status'],
+            created: data.createdAt.toISOString(),
+            updated: data.updatedAt.toISOString(),
+          });
         } else if (data) {
           setForm({ ...initialFormConfig, title: data.name });
         }
@@ -340,6 +358,17 @@ function FormBuilderContent() {
                       <span style={{ opacity: 0.6 }}>{idx + 1}</span> {section.title}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const section: FormSection = { id: `step_${Date.now()}`, title: `Étape ${form.sections.length + 1}`, description: '', fields: [], collapsed: false };
+                      setForm(prev => ({ ...prev, sections: [...prev.sections, section] }));
+                      setActiveStepIdx(form.sections.length);
+                    }}
+                    aria-label="Ajouter une étape"
+                    title="Ajouter une étape"
+                    style={{ width: 40, height: 40, border: '1px dashed var(--color-border-primary)', borderRadius: 10, background: 'transparent', color: 'var(--color-text-info)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+                  ><Plus size={18} /></button>
                 </div>
 
                 {activeStepIdx === -1 ? (
@@ -378,8 +407,8 @@ function FormBuilderContent() {
           )}
 
           {activeTab === 'preview' && (
-            <div style={{ height: '100%', overflowY: 'auto', padding: '4rem', display: 'flex', justifyContent: 'center' }}>
-               <div style={{ width: '100%', maxWidth: '800px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-xl)', padding: '4rem' }}>
+            <div style={{ height: '100%', minHeight: 0, overflowY: 'auto', padding: '12px 16px 24px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
+               <div style={{ width: '100%', maxWidth: '800px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-xl)', padding: '16px' }}>
                   <FormPreview form={form} viewport="desktop" />
                </div>
             </div>

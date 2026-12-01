@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Plus, 
-  ChevronRight, 
-  CheckCircle2, 
-  Rocket, 
-  FileText, 
-  Trophy, 
+import {
+  Plus,
+  ChevronRight,
+  CheckCircle2,
+  Rocket,
+  FileText,
+  Trophy,
   Target,
   ArrowRight,
   Loader2,
@@ -28,7 +28,7 @@ export default function NewCampaignPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  
+
   // Form state
   const [formData, setFormData] = useState({
     title: '',
@@ -74,7 +74,7 @@ export default function NewCampaignPage() {
       let data: any;
       // Use selected form if available, otherwise create new
       let formConfig;
-      
+
       if (selectedFormId) {
         // Use existing form - fetch its config
         const formRes = await fetch(`/api/forms/${selectedFormId}`);
@@ -82,7 +82,7 @@ export default function NewCampaignPage() {
           formConfig = await formRes.json();
         }
       }
-      
+
       // If no selected form, create a new one (original behavior)
       if (!formConfig) {
         const initialFormConfig = {
@@ -152,7 +152,7 @@ export default function NewCampaignPage() {
           return;
         }
       }
-      
+
       if (!response.ok) {
         toast.error(data.error || 'Erreur lors de la création');
       }
@@ -221,8 +221,8 @@ export default function NewCampaignPage() {
                 <div className="space-y-6">
                   <div>
                     <label className="block text-sm font-black text-slate-700 uppercase tracking-widest mb-3">Titre de l'Offre</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       placeholder="Ex: Responsable Marketing Senior"
@@ -231,7 +231,7 @@ export default function NewCampaignPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-black text-slate-700 uppercase tracking-widest mb-3">Description / Missions</label>
-                    <textarea 
+                    <textarea
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       rows={5}
@@ -268,8 +268,8 @@ export default function NewCampaignPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <button 
-                    onClick={() => setFormData({ ...formData, isTest: false })} 
+                  <button
+                    onClick={() => setFormData({ ...formData, isTest: false })}
                     className={`p-8 rounded-3xl border-2 text-left transition-all ${
                       !formData.isTest ? 'border-blue-500 bg-blue-50 shadow-lg' : 'border-slate-100 bg-white hover:border-slate-300'
                     }`}
@@ -279,8 +279,8 @@ export default function NewCampaignPage() {
                     <p className="text-slate-500 mt-2 text-sm">Collectez des informations standard sans score ni temps limité.</p>
                   </button>
 
-                  <button 
-                    onClick={() => setFormData({ ...formData, isTest: true })} 
+                  <button
+                    onClick={() => setFormData({ ...formData, isTest: true })}
                     className={`p-8 rounded-3xl border-2 text-left transition-all ${
                       formData.isTest ? 'border-blue-500 bg-blue-50 shadow-lg' : 'border-slate-100 bg-white hover:border-slate-300'
                     }`}
@@ -292,25 +292,25 @@ export default function NewCampaignPage() {
                 </div>
 
                 {formData.isTest && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="mt-8 grid grid-cols-2 gap-6 bg-slate-50 p-6 rounded-3xl border border-slate-200"
                   >
                     <div>
                       <label className="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Temps Limité (min)</label>
-                      <input 
-                        type="number" 
-                        value={formData.timeLimit} 
+                      <input
+                        type="number"
+                        value={formData.timeLimit}
                         onChange={(e) => setFormData({ ...formData, timeLimit: parseInt(e.target.value) })}
                         className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Score Admission (%)</label>
-                      <input 
-                        type="number" 
-                        value={formData.passScore} 
+                      <input
+                        type="number"
+                        value={formData.passScore}
                         onChange={(e) => setFormData({ ...formData, passScore: parseInt(e.target.value) })}
                         className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none"
                       />
@@ -365,8 +365,8 @@ export default function NewCampaignPage() {
 
                 <div className="flex flex-col sm:flex-row gap-4">
                   <button onClick={handleBack} className="flex-1 py-4 text-slate-500 font-bold hover:text-slate-900">Précédent</button>
-                  <button 
-                    onClick={handleSubmit} 
+                  <button
+                    onClick={handleSubmit}
                     disabled={loading}
                     className="flex-1 flex items-center justify-center px-10 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-700 transition-all shadow-xl shadow-blue-200"
                   >
@@ -400,10 +400,10 @@ export default function NewCampaignPage() {
           )}
 
           {/* Floating form selector button (desktop) */}
-          {(!showFormSelector && window.innerWidth > 768) && (
-            <button 
+          {!showFormSelector && (
+            <button
               onClick={() => setShowFormSelector((o) => !o)}
-              className="fixed bottom-6 right-6 bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 transition-all z-50"
+              className="hidden md:block fixed bottom-6 right-6 bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 transition-all z-50"
               aria-label="Sélectionner un formulaire"
             >
               <FileText className="w-5 h-5" />

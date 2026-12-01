@@ -40,12 +40,12 @@ export const initialFormConfig: FormConfig = {
   style: {
     primaryColor: '#3b82f6',
     secondaryColor: '#f3f4f6',
-    backgroundColor: '#ffffff',
+    backgroundColor: '#f4f6fb',
     headerBackgroundColor: '#f9fafb',
     textColor: '#1f2937',
     borderColor: '#e5e7eb',
     borderRadius: '12px',
-    fontFamily: 'Roboto, sans-serif',
+    fontFamily: 'system-ui, sans-serif',
     fontSize: '16px',
     spacing: '1.5rem',
     padding: '2rem'

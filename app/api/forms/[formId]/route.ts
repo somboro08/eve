@@ -9,21 +9,22 @@ export async function GET(
   { params }: { params: Promise<{ formId: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session || !session.user || !session.user.id) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-
-    const { formId } =  await params; // Destructure formId directly
+    const { formId } = await params;
     if (!formId) {
       return new NextResponse("Form ID is required", { status: 400 });
     }
 
     const form = await prisma.form.findUnique({
-      where: {
-        id: formId,
-        userId: session.user.id, // Ensure user owns the form
+      where: { id: formId },
+      select: {
+        id: true,
+        name: true,
+        content: true,
+        status: true,
+        publishedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        userId: true,
       },
     });
 
@@ -31,7 +32,20 @@ export async function GET(
       return new NextResponse("Form not found", { status: 404 });
     }
 
-    return NextResponse.json(form);
+    const formAccess = (form.content as { access?: { visibility?: string } } | null)?.access?.visibility;
+    if (form.status === "published" && formAccess && formAccess !== "public") {
+      return new NextResponse("Form not found", { status: 404 });
+    }
+
+    if (form.status !== "published") {
+      const session = await getServerSession(authOptions);
+      if (!session?.user?.id || session.user.id !== form.userId) {
+        return new NextResponse("Form not found", { status: 404 });
+      }
+    }
+
+    const { userId: _userId, ...publicForm } = form;
+    return NextResponse.json(publicForm);
   } catch (error) {
     console.error("[FORM_GET]", error);
     return new NextResponse("Internal Error", { status: 500 });

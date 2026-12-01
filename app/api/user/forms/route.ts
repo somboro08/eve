@@ -17,7 +17,7 @@ export async function GET() {
       include: {
         _count: {
           select: {
-            responses: true,
+            responses: { where: { completedAt: { not: null } } },
           },
         },
         event: {

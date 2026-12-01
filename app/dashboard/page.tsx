@@ -151,7 +151,7 @@ function FormCard({ form }: { form: FormSummary }) {
       }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-        <span style={{ 
+        <span style={{
           fontSize: 10, fontWeight: 600, padding: "3px 8px", borderRadius: "4px",
           color: isPublished ? "var(--c-teal-600)" : "var(--color-text-warning)",
           background: isPublished ? "var(--c-teal-50)" : "var(--color-background-warning)",
@@ -186,6 +186,11 @@ function FormCard({ form }: { form: FormSummary }) {
         <Link href={`/formbuilder?id=${form.id}`} style={{ flex: 1 }}>
           <button style={{ width: "100%", padding: "6px", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "6px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Éditer</button>
         </Link>
+        <Link href={`/forms/${form.id}/dashboard`} style={{ flex: 1 }} aria-label={`Voir les réponses et statistiques de ${form.name}`}>
+          <button title="Voir les réponses et statistiques" style={{ width: "100%", padding: "6px", background: "var(--color-background-info)", border: "0.5px solid var(--color-border-info)", borderRadius: "6px", color: "var(--color-text-info)", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+            Réponses
+          </button>
+        </Link>
         {isPublished && (
           <Link href={`/f/${form.id}`} target="_blank">
             <button style={{ padding: "6px", background: "var(--c-purple-600)", border: "none", borderRadius: "6px", color: "white", cursor: "pointer", display: "flex" }}><ExternalLink size={12} /></button>
@@ -213,14 +218,14 @@ export default function DashboardPage() {
           fetch("/api/user/events"),
           fetch("/api/user/forms")
         ]);
-        
+
         if (eventsRes.ok) {
           const eventsData = await eventsRes.json();
           setEvents(eventsData);
         } else {
           setEventsLoadError(true);
         }
-        
+
         if (formsRes.ok) {
           const formsData = await formsRes.json();
           setForms(formsData);
@@ -293,7 +298,7 @@ export default function DashboardPage() {
         </nav>
 
         <main style={{ padding: "1.5rem", overflowY: "auto" }}>
-          
+
           {/* Dashboard View */}
           {activeNav === "dashboard" && (
             <div style={{ display: "flex", flexDirection: "column", gap: "2.5rem" }}>
@@ -343,7 +348,7 @@ export default function DashboardPage() {
                   <button style={{ padding: "10px 20px", background: "var(--c-purple-600)", color: "white", border: "none", borderRadius: "8px", fontWeight: 700, cursor: "pointer" }}>+ Créer un Formulaire</button>
                 </Link>
               </div>
-              
+
               {formsLoadError ? (
                 <p role="alert" style={{ color: "var(--color-text-danger)" }}>Impossible de charger les formulaires.</p>
               ) : forms.length > 0 ? (

@@ -4,11 +4,11 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { FormConfig } from "@/app/formbuilder/types/form-types";
-import { 
-  Loader2, 
-  ArrowLeft, 
-  FileText, 
-  Users, 
+import {
+  Loader2,
+  ArrowLeft,
+  FileText,
+  Users,
   Calendar,
   Clock,
   CheckCircle,
@@ -120,7 +120,17 @@ export default function FormDashboardPage() {
 
   // Statistiques
   const totalResponses = responses.length;
-  const uniqueRespondents = new Set(responses.map(r => r.answers.email)).size;
+  const uniqueRespondents = new Set(responses.map(r => r.answers?.respondentEmail || r.answers?.email || r.id)).size;
+  const answerableFields = formConfig?.sections.flatMap(section => section.fields).filter(field => !['section', 'divider', 'html'].includes(field.type)) ?? [];
+  const completionRate = responses.length && answerableFields.length
+    ? Math.round(responses.reduce((sum, response) => {
+        const completed = answerableFields.filter(field => {
+          const answer = response.answers?.[field.id];
+          return answer !== undefined && answer !== null && answer !== '' && (!Array.isArray(answer) || answer.length > 0);
+        }).length;
+        return sum + completed / answerableFields.length;
+      }, 0) / responses.length * 100)
+    : 0;
   const lastWeekResponses = responses.filter(r => {
     const date = new Date(r.createdAt);
     const weekAgo = new Date();
@@ -144,7 +154,7 @@ export default function FormDashboardPage() {
   const questionStats = formConfig?.sections.flatMap(s => s.fields).map(field => {
     const answers = responses.map(r => r.answers[field.id]).filter(a => a !== undefined);
     const answerCount = answers.length;
-    
+
     let stats = {
       fieldId: field.id,
       label: field.label,
@@ -196,8 +206,8 @@ export default function FormDashboardPage() {
           </div>
           <h2 style={{ fontSize: '20px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '8px' }}>Une erreur est survenue</h2>
           <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>{errorMessage}</p>
-          <Link 
-            href="/forms" 
+          <Link
+            href="/forms"
             style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '10px 20px', background: 'var(--color-background-info)', color: 'var(--color-text-info)', borderRadius: 'var(--border-radius-md)', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}
           >
             <ArrowLeft size={16} style={{ marginRight: '8px' }} />
@@ -213,14 +223,14 @@ export default function FormDashboardPage() {
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '3rem 1.5rem' }}>
         {/* Navigation */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2.5rem' }}>
-          <Link 
-            href="/forms" 
+          <Link
+            href="/forms"
             style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--color-text-secondary)', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}
           >
             <ArrowLeft size={16} style={{ marginRight: '8px' }} />
             Retour aux formulaires
           </Link>
-          
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <button
               onClick={handleCopyLink}
@@ -298,7 +308,7 @@ export default function FormDashboardPage() {
               <TrendingUp size={18} color="var(--c-coral-600)" />
             </div>
             <p style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
-              {totalResponses > 0 ? '100%' : '0%'}
+              {completionRate}%
             </p>
           </div>
 
@@ -308,7 +318,7 @@ export default function FormDashboardPage() {
               <Clock size={18} color="var(--c-pink-600)" />
             </div>
             <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
-              {responses.length > 0 
+              {responses.length > 0
                 ? new Date(responses[0].createdAt).toLocaleDateString('fr-FR')
                 : 'Aucune réponse'
               }
@@ -327,7 +337,7 @@ export default function FormDashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" />
                   <XAxis dataKey="date" stroke="var(--color-text-tertiary)" fontSize={12} />
                   <YAxis stroke="var(--color-text-tertiary)" fontSize={12} />
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)' }}
                     labelStyle={{ color: 'var(--color-text-primary)' }}
                     itemStyle={{ color: 'var(--color-text-secondary)' }}
@@ -345,7 +355,7 @@ export default function FormDashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" />
                   <XAxis dataKey="date" stroke="var(--color-text-tertiary)" fontSize={12} />
                   <YAxis stroke="var(--color-text-tertiary)" fontSize={12} />
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)' }}
                     labelStyle={{ color: 'var(--color-text-primary)' }}
                     itemStyle={{ color: 'var(--color-text-secondary)' }}
@@ -377,7 +387,7 @@ export default function FormDashboardPage() {
                               </span>
                             </div>
                             <div style={{ width: '100%', background: 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)', height: '8px' }}>
-                              <div 
+                              <div
                                 style={{ background: COLORS[i % COLORS.length], height: '100%', borderRadius: 'inherit', width: `${(count / stat.total) * 100}%` }}
                               />
                             </div>
@@ -429,7 +439,7 @@ export default function FormDashboardPage() {
             <div style={{ display: 'flex', flexDirection: 'column', border: 'none' }}>
               {responses.map((response) => (
                 <div key={response.id} style={{ padding: '1rem 1.5rem', borderBottom: '0.5px solid var(--color-border-tertiary)', transition: 'background 0.2s', cursor: 'pointer' }} onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-background-secondary)'} onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
-                  <div 
+                  <div
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                     onClick={() => setExpandedResponse(
                       expandedResponse === response.id ? null : response.id
@@ -460,14 +470,16 @@ export default function FormDashboardPage() {
                           const field = formConfig?.sections
                             .flatMap(s => s.fields)
                             .find(f => f.id === fieldId);
-                          
+
                           return (
                             <div key={fieldId} style={{ background: 'var(--color-background-secondary)', padding: '0.75rem', borderRadius: 'var(--border-radius-md)' }}>
                               <p style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
-                                {field?.label || fieldId}
+                                {field?.label || (fieldId === 'respondentEmail' ? 'E-mail du répondant' : fieldId)}
                               </p>
                               <p style={{ fontSize: '13px', color: 'var(--color-text-primary)', wordBreak: 'break-word' }}>
-                                {typeof answer === 'boolean' 
+                                {answer && typeof answer === 'object' && !Array.isArray(answer) && answer.url ? (
+                                  <a href={answer.url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-text-info)', textDecoration: 'underline' }}>{answer.name || 'Ouvrir le fichier'}</a>
+                                ) : typeof answer === 'boolean'
                                   ? (answer ? 'Oui' : 'Non')
                                   : Array.isArray(answer)
                                   ? answer.join(', ')

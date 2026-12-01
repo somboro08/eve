@@ -244,6 +244,17 @@
   font-weight: 500;
 }
 
+.public-form-page,
+.public-form-page * {
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .public-form-fields > [data-form-field] {
+    grid-column: 1 / -1 !important;
+  }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

@@ -4,17 +4,17 @@ import NextLink from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { 
-  ChevronDown, 
-  Menu, 
-  X, 
-  Globe, 
-  Users, 
-  Star, 
-  FileText, 
-  Trophy, 
-  ShieldCheck, 
-  CreditCard, 
+import {
+  ChevronDown,
+  Menu,
+  X,
+  Globe,
+  Users,
+  Star,
+  FileText,
+  Trophy,
+  ShieldCheck,
+  CreditCard,
   BarChart3,
   Bell,
   Sparkles,
@@ -27,6 +27,8 @@ const Header = () => {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveCategory] = useState<string | null>(null);
+
+  if (pathname?.startsWith('/f/')) return null;
 
   // Close the mobile panel whenever the route changes.
   useEffect(() => {
@@ -49,7 +51,7 @@ const Header = () => {
   ];
 
   const NavItem = ({ item }: { item: any }) => (
-    <NextLink 
+    <NextLink
       href={item.href}
       style={{
         display: 'flex',
@@ -63,9 +65,9 @@ const Header = () => {
       onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-background-secondary)'}
       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
     >
-      <div style={{ 
-        padding: '6px', 
-        background: 'var(--color-background-secondary)', 
+      <div style={{
+        padding: '6px',
+        background: 'var(--color-background-secondary)',
         borderRadius: '6px',
         display: 'flex',
         alignItems: 'center',
@@ -82,23 +84,23 @@ const Header = () => {
 
   return (
     <>
-    <header style={{ 
-      position: 'sticky', 
-      top: 0, 
-      zIndex: 50, 
-      background: 'var(--color-background-primary)', 
+    <header style={{
+      position: 'sticky',
+      top: 0,
+      zIndex: 50,
+      background: 'var(--color-background-primary)',
       borderBottom: '0.5px solid var(--color-border-tertiary)',
       height: '64px',
       display: 'flex',
       alignItems: 'center'
     }}>
       <div className="w-full max-w-[1200px] mx-auto px-3 sm:px-6 flex items-center justify-between" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
           <NextLink href="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}>
-            <div style={{ 
-              padding: '6px', 
-              background: 'var(--color-text-info)', 
+            <div style={{
+              padding: '6px',
+              background: 'var(--color-text-info)',
               borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
@@ -110,20 +112,20 @@ const Header = () => {
               Eventflow <span style={{ color: 'var(--color-text-info)' }}>pro</span>
             </span>
           </NextLink>
-          
+
           <nav style={{ alignItems: 'center', gap: '8px' }} className="hidden lg:flex">
-            <div 
+            <div
               style={{ position: 'relative' }}
               onMouseEnter={() => setActiveCategory('services')}
               onMouseLeave={() => setActiveCategory(null)}
             >
-              <button style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '6px', 
-                padding: '8px 12px', 
-                fontSize: '14px', 
-                fontWeight: 500, 
+              <button style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                fontSize: '14px',
+                fontWeight: 500,
                 color: activeDropdown === 'services' ? 'var(--color-text-info)' : 'var(--color-text-secondary)',
                 background: activeDropdown === 'services' ? 'var(--color-background-info)' : 'transparent',
                 border: 'none',
@@ -133,14 +135,14 @@ const Header = () => {
                 Services <ChevronDown size={14} style={{ transform: activeDropdown === 'services' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
               </button>
               {activeDropdown === 'services' && (
-                <div style={{ 
-                  position: 'absolute', 
-                  top: '100%', 
-                  left: 0, 
-                  width: '320px', 
-                  background: 'var(--color-background-primary)', 
-                  border: '0.5px solid var(--color-border-tertiary)', 
-                  borderRadius: 'var(--border-radius-lg)', 
+                <div style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  width: '320px',
+                  background: 'var(--color-background-primary)',
+                  border: '0.5px solid var(--color-border-tertiary)',
+                  borderRadius: 'var(--border-radius-lg)',
                   padding: '8px',
                   marginTop: '4px'
                 }}>
@@ -149,18 +151,18 @@ const Header = () => {
               )}
             </div>
 
-            <div 
+            <div
               style={{ position: 'relative' }}
               onMouseEnter={() => setActiveCategory('solutions')}
               onMouseLeave={() => setActiveCategory(null)}
             >
-              <button style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '6px', 
-                padding: '8px 12px', 
-                fontSize: '14px', 
-                fontWeight: 500, 
+              <button style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                fontSize: '14px',
+                fontWeight: 500,
                 color: activeDropdown === 'solutions' ? 'var(--color-text-info)' : 'var(--color-text-secondary)',
                 background: activeDropdown === 'solutions' ? 'var(--color-background-info)' : 'transparent',
                 border: 'none',
@@ -170,14 +172,14 @@ const Header = () => {
                 Solutions <ChevronDown size={14} style={{ transform: activeDropdown === 'solutions' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
               </button>
               {activeDropdown === 'solutions' && (
-                <div style={{ 
-                  position: 'absolute', 
-                  top: '100%', 
-                  left: 0, 
-                  width: '320px', 
-                  background: 'var(--color-background-primary)', 
-                  border: '0.5px solid var(--color-border-tertiary)', 
-                  borderRadius: 'var(--border-radius-lg)', 
+                <div style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  width: '320px',
+                  background: 'var(--color-background-primary)',
+                  border: '0.5px solid var(--color-border-tertiary)',
+                  borderRadius: 'var(--border-radius-lg)',
                   padding: '8px',
                   marginTop: '4px'
                 }}>
@@ -186,45 +188,45 @@ const Header = () => {
               )}
             </div>
 
-            <NextLink href="/pricing" style={{ 
-              padding: '8px 12px', 
-              fontSize: '14px', 
-              fontWeight: 500, 
-              color: 'var(--color-text-secondary)', 
-              textDecoration: 'none' 
+            <NextLink href="/pricing" style={{
+              padding: '8px 12px',
+              fontSize: '14px',
+              fontWeight: 500,
+              color: 'var(--color-text-secondary)',
+              textDecoration: 'none'
             }}>Tarifs</NextLink>
-            <NextLink href="/docs" style={{ 
-              padding: '8px 12px', 
-              fontSize: '14px', 
-              fontWeight: 500, 
-              color: 'var(--color-text-secondary)', 
-              textDecoration: 'none' 
+            <NextLink href="/docs" style={{
+              padding: '8px 12px',
+              fontSize: '14px',
+              fontWeight: 500,
+              color: 'var(--color-text-secondary)',
+              textDecoration: 'none'
             }}>Docs</NextLink>
           </nav>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           {session && (
-            <NextLink 
-              href="/notifications" 
-              style={{ 
-                padding: '8px', 
-                color: 'var(--color-text-secondary)', 
-                display: 'flex', 
-                alignItems: 'center', 
+            <NextLink
+              href="/notifications"
+              style={{
+                padding: '8px',
+                color: 'var(--color-text-secondary)',
+                display: 'flex',
+                alignItems: 'center',
                 position: 'relative',
                 textDecoration: 'none'
               }}
             >
               <Bell size={20} strokeWidth={1.5} />
-              <span style={{ 
-                position: 'absolute', 
-                top: '6px', 
-                right: '6px', 
-                width: '6px', 
-                height: '6px', 
-                background: 'var(--color-border-danger)', 
-                borderRadius: '50%' 
+              <span style={{
+                position: 'absolute',
+                top: '6px',
+                right: '6px',
+                width: '6px',
+                height: '6px',
+                background: 'var(--color-border-danger)',
+                borderRadius: '50%'
               }}></span>
             </NextLink>
           )}
@@ -244,11 +246,11 @@ const Header = () => {
           >
             <MessageSquare className="w-3 h-3" /> IA
           </button>
-          <button 
-            style={{ 
-              padding: '8px', 
-              background: 'transparent', 
-              border: 'none', 
+          <button
+            style={{
+              padding: '8px',
+              background: 'transparent',
+              border: 'none',
               color: 'var(--color-text-secondary)',
               cursor: 'pointer'
             }}

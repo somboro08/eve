@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 export async function getEventForm(eventId: string) {
   return await prisma.form.findFirst({
     where: { eventId },
-    include: { _count: { select: { responses: true } } }
+    include: { _count: { select: { responses: { where: { completedAt: { not: null } } } } } }
   });
 }
 

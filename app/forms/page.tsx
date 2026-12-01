@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { 
-  PlusCircle, 
-  Search, 
-  Copy, 
-  Edit, 
-  LayoutDashboard, 
-  Share2, 
+import {
+  PlusCircle,
+  Search,
+  Copy,
+  Edit,
+  LayoutDashboard,
+  Share2,
   Eye,
   FileText,
   Calendar,
@@ -24,7 +24,8 @@ import {
   Filter,
   Download,
   Rocket,
-  Users
+  Users,
+  BarChart3
 } from "lucide-react";
 import Link from "next/link";
 
@@ -91,7 +92,7 @@ export default function FormsPage() {
       }
 
       const newForm = await response.json();
-      router.push(`/forms/${newForm.id}/builder`);
+      router.push(`/formbuilder?id=${newForm.id}`);
     } catch (error) {
       console.error("Error creating new form:", error);
     } finally {
@@ -224,7 +225,7 @@ export default function FormsPage() {
 
           <div className="relative">
             <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-300 w-5 h-5" />
-            <input 
+            <input
               type="text"
               placeholder="Rechercher un formulaire par son nom..."
               className="w-full pl-14 pr-6 py-4 bg-transparent border border-gray-100 rounded-2xl outline-none focus:border-blue-200 transition-all text-sm font-light text-gray-600 placeholder:text-gray-300"
@@ -252,7 +253,7 @@ export default function FormsPage() {
               </select>
             </div>
           </div>
-          
+
           <button
             type="button"
             onClick={handleExportCsv}
@@ -266,8 +267,8 @@ export default function FormsPage() {
         {/* Grid of Form Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredForms.map((form) => (
-            <div 
-              key={form.id} 
+            <div
+              key={form.id}
               className="group p-6 border border-gray-50 rounded-3xl hover:border-blue-100 transition-all duration-300 flex flex-col bg-white"
             >
               <div className="flex items-start justify-between mb-6">
@@ -278,11 +279,11 @@ export default function FormsPage() {
                   {form.status === 'published' ? 'Publié' : 'Brouillon'}
                 </span>
               </div>
-              
+
               <h3 className="text-xl font-light text-gray-900 mb-2 tracking-tight line-clamp-1 group-hover:text-blue-600 transition-colors">
                 {form.name}
               </h3>
-              
+
               <p className="text-sm text-gray-400 font-light leading-relaxed mb-6 flex-1 line-clamp-2">
                 Créé le {new Date(form.createdAt).toLocaleDateString()} • {form._count?.responses || 0} réponses collectées.
               </p>
@@ -300,23 +301,27 @@ export default function FormsPage() {
 
               <div className="pt-6 border-t border-gray-50 flex items-center justify-between">
                 <div className="flex gap-1">
-                  <Link href={`/forms/${form.id}/builder`}>
+                  <Link href={`/formbuilder?id=${form.id}`}>
                     <button className="p-2 text-gray-300 hover:text-blue-600 transition-colors" title="Modifier">
                       <Edit size={16} strokeWidth={1.5} />
                     </button>
                   </Link>
-                  <button 
+                  <button
                     onClick={() => handleCopyLink(form.id)}
-                    className="p-2 text-gray-300 hover:text-green-500 transition-colors" 
+                    className="p-2 text-gray-300 hover:text-green-500 transition-colors"
                     title="Copier le lien"
                   >
                     {copiedFormId === form.id ? <CheckCircle size={16} strokeWidth={1.5} className="text-green-500" /> : <Copy size={16} strokeWidth={1.5} />}
                   </button>
                 </div>
-                <Link href={`/forms/${form.id}/dashboard`}>
-                  <button className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-600 flex items-center gap-2 hover:gap-3 transition-all">
-                    Analyser <ArrowRight className="w-3 h-3" />
-                  </button>
+                <Link
+                  href={`/forms/${form.id}/dashboard`}
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+                  aria-label={`Voir les réponses et statistiques de ${form.name}`}
+                >
+                  <BarChart3 size={16} />
+                  Réponses
+                  <ArrowRight size={14} />
                 </Link>
               </div>
             </div>

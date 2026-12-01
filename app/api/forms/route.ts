@@ -18,7 +18,7 @@ export async function GET() {
       },
       include: { // Include responses count
         _count: {
-          select: { responses: true },
+          select: { responses: { where: { completedAt: { not: null } } } },
         },
       },
       orderBy: {
@@ -75,11 +75,11 @@ export async function POST(req: Request) {
       style: {
         primaryColor: "#4299E1",
         secondaryColor: "#EDF2F7",
-        backgroundColor: "#FFFFFF",
+        backgroundColor: "#f4f6fb",
         textColor: "#2D3748",
         borderColor: "#E2E8F0",
         borderRadius: "8px",
-        fontFamily: "Inter",
+        fontFamily: "system-ui, sans-serif",
         fontSize: "16px",
         spacing: "16px",
         padding: "24px",

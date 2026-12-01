@@ -4,10 +4,10 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { 
-  Plus, 
-  Search, 
-  Eye, 
+import {
+  Plus,
+  Search,
+  Eye,
   Loader2,
   X,
   CheckCircle2,
@@ -74,7 +74,7 @@ export default function SelectorForm({ onSelect, initialFocus = false, placehold
       const newForm = await res.json();
       setForms(prev => [newForm, ...prev]);
       onSelect(newForm.id, newForm.name);
-      router.push(`/forms/${newForm.id}/builder`);
+      router.push(`/formbuilder?id=${newForm.id}`);
     }
   };
 
@@ -85,7 +85,7 @@ export default function SelectorForm({ onSelect, initialFocus = false, placehold
 
   const handleSelect = (form: FormItem) => {
     onSelect(form.id, form.name);
-    router.push(`/forms/${form.id}/builder`);
+    router.push(`/formbuilder?id=${form.id}`);
   };
 
   return (

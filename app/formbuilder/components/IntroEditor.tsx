@@ -15,6 +15,7 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { FormConfig, FormIntro } from '../types/form-types';
+import toast from 'react-hot-toast';
 
 interface IntroEditorProps {
   form: FormConfig;
@@ -24,16 +25,17 @@ interface IntroEditorProps {
 }
 
 const FONTS = [
-  { id: "inherit", label: "Par défaut" },
-  { id: "Inter, sans-serif", label: "Inter" },
-  { id: "Poppins, sans-serif", label: "Poppins" },
-  { id: "Montserrat, sans-serif", label: "Montserrat" },
-  { id: "JetBrains Mono, monospace", label: "JetBrains Mono" }
+  { id: "system-ui, sans-serif", label: "Système" },
+  { id: "Arial, sans-serif", label: "Arial" },
+  { id: "Georgia, serif", label: "Georgia" },
+  { id: "Trebuchet MS, sans-serif", label: "Trebuchet" },
+  { id: "Courier New, monospace", label: "Courier" }
 ];
 
 export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpdateStyle }: IntroEditorProps) {
   const { intro, theme, style } = form;
   const [selectedField, setSelectedField] = useState<"title" | "description" | "content">("title");
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   const themes: { id: FormConfig["theme"]; name: string; icon: any; color: string }[] = [
     { id: "modern", name: "Moderne", icon: Sparkles, color: "purple" },
@@ -44,10 +46,25 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
   ];
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files) return;
-    const files = Array.from(e.target.files);
-    const newImages = files.map(file => URL.createObjectURL(file));
-    onUpdateIntro({ images: [...intro.images, ...newImages] });
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    setUploadingImages(true);
+    try {
+      const uploadedImages = await Promise.all(files.map(async (file) => {
+        const data = new FormData();
+        data.append("file", file);
+        const response = await fetch("/api/upload", { method: "POST", body: data });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Impossible d’envoyer cette image.");
+        return result.url as string;
+      }));
+      onUpdateIntro({ images: [...intro.images, ...uploadedImages] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible d’envoyer les images.");
+    } finally {
+      setUploadingImages(false);
+      e.target.value = "";
+    }
   };
 
   const removeImage = (index: number) => {
@@ -84,8 +101,8 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
                 fontWeight: 600,
                 cursor: 'pointer'
               }}>
-                <Upload size={14} /> Ajouter
-                <input type="file" multiple style={{ display: 'none' }} accept="image/*" onChange={handleImageUpload} />
+                <Upload size={14} /> {uploadingImages ? 'Envoi…' : 'Ajouter'}
+                <input type="file" multiple style={{ display: 'none' }} accept="image/jpeg,image/png,image/gif,image/webp" disabled={uploadingImages} onChange={handleImageUpload} />
               </label>
             </div>
 
@@ -300,6 +317,21 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Taille du texte</label>
+                <input
+                  type="range"
+                  min="14"
+                  max="20"
+                  value={parseInt(style.fontSize || '16px', 10)}
+                  onChange={(e) => onUpdateStyle({ fontSize: `${e.target.value}px` })}
+                  style={{ width: '100%', accentColor: style.primaryColor }}
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
+                  <span>14 px</span><span>{style.fontSize || '16px'}</span><span>20 px</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Couleur primaire</label>
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <input
@@ -315,6 +347,17 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
                     style={{ flex: 1, padding: '10px', fontSize: '15px', fontFamily: 'monospace', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
                   />
                 </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', color: 'var(--color-text-secondary)', fontSize: '14px' }}>
+                  Fond de page
+                  <input type="color" value={style.backgroundColor || '#ffffff'} onChange={(e) => onUpdateStyle({ backgroundColor: e.target.value })} aria-label="Couleur du fond de page" />
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', color: 'var(--color-text-secondary)', fontSize: '14px' }}>
+                  Couleur du texte
+                  <input type="color" value={style.textColor || '#172033'} onChange={(e) => onUpdateStyle({ textColor: e.target.value })} aria-label="Couleur du texte" />
+                </label>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

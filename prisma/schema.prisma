@@ -661,6 +661,8 @@ model Form {
   responses           FormResponse[]
   recruitmentCampaign RecruitmentCampaign?
   program             Program?             @relation("ProgramForm")
+  campaignCollections RecruitmentCampaignForm[]
+  programCollections ProgramForm[]
 
   @@index([userId])
 }
@@ -789,12 +791,29 @@ model RecruitmentCampaign {
   event        Event?        @relation(fields: [eventId], references: [id])
   formId       String?       @unique
   form         Form?         @relation(fields: [formId], references: [id])
+  collectionForms RecruitmentCampaignForm[]
   candidatures Candidature[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
   @@index([userId])
   @@index([eventId])
+}
+
+model RecruitmentCampaignForm {
+  id         String              @id @default(cuid())
+  campaignId String
+  campaign   RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  formId     String
+  form       Form                @relation(fields: [formId], references: [id], onDelete: Cascade)
+  label      String?
+  purpose    String              @default("APPLICATION")
+  order      Int                 @default(0)
+  createdAt  DateTime            @default(now())
+
+  @@unique([campaignId, formId])
+  @@index([campaignId, order])
+  @@index([formId])
 }
 
 model Candidature {
@@ -864,6 +883,7 @@ model Program {
   event        Event?               @relation(fields: [eventId], references: [id])
   formId       String?              @unique
   form         Form?                @relation("ProgramForm", fields: [formId], references: [id], onDelete: SetNull)
+  collectionForms ProgramForm[]
   evaluators   User[]               @relation("ProgramEvaluators")
   criteria     ProgramCriterion[]
   statuses     ProgramStatus[]
@@ -875,6 +895,22 @@ model Program {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+model ProgramForm {
+  id        String   @id @default(cuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  formId    String
+  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  label     String?
+  purpose   String   @default("APPLICATION")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([programId, formId])
+  @@index([programId, order])
+  @@index([formId])
 }
 
 model ProgramPhase {

@@ -1,215 +1,71 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { 
-  Plus, 
-  Users, 
-  Calendar, 
-  ChevronRight, 
-  Search, 
-  Filter, 
-  MoreVertical,
-  Edit,
-  LayoutDashboard,
-  Link as LinkIcon,
-  Trash2,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  Copy,
-  PlusCircle,
-  Trophy
-} from 'lucide-react';
-import { motion } from 'framer-motion';
-import { toast } from 'react-hot-toast';
+import { ArrowUpRight, BriefcaseBusiness, FileText, Plus, Search, Users } from 'lucide-react';
 
-interface Campaign {
-  id: string;
-  title: string;
-  description: string | null;
-  status: 'DRAFT' | 'ACTIVE' | 'CLOSED';
-  createdAt: string;
-  _count: {
-    candidatures: number;
-  };
-  formId: string;
-}
+type Campaign = {
+  id: string; title: string; description: string | null; status: string; createdAt: string; formId: string | null;
+  _count: { candidatures: number };
+  collectionForms?: { form: { id: string; name: string; _count?: { responses: number } } }[];
+};
+
+const statuses = ['ALL', 'DRAFT', 'ACTIVE', 'CLOSED'];
+const statusText: Record<string, string> = { DRAFT: 'Brouillon', ACTIVE: 'En recrutement', CLOSED: 'Clôturée' };
 
 export default function RecruitmentCampaignsPage() {
   const router = useRouter();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('ALL');
 
   useEffect(() => {
-    fetchCampaigns();
+    fetch('/api/recruitment/campaigns', { cache: 'no-store' }).then(async (res) => {
+      if (!res.ok) throw new Error('Chargement impossible');
+      setCampaigns(await res.json());
+    }).catch(() => setCampaigns([])).finally(() => setLoading(false));
   }, []);
 
-  const fetchCampaigns = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/recruitment/campaigns');
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        setCampaigns(data);
-      }
-    } catch (error) {
-      toast.error('Erreur lors du chargement des campagnes');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const filtered = useMemo(() => campaigns.filter((campaign) =>
+    (status === 'ALL' || campaign.status === status) &&
+    `${campaign.title} ${campaign.description || ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())
+  ), [campaigns, query, status]);
+  const active = campaigns.filter((campaign) => campaign.status === 'ACTIVE').length;
+  const applicants = campaigns.reduce((sum, campaign) => sum + campaign._count.candidatures, 0);
 
-  const copyPublicLink = (id: string) => {
-    const url = `${window.location.origin}/recruitment/campaigns/${id}/apply`;
-    navigator.clipboard.writeText(url);
-    toast.success('Lien copié dans le presse-papier !');
-  };
+  return <main className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="mx-auto max-w-7xl space-y-6 px-5 py-7 md:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+        <div className="flex items-start gap-3"><span className="mt-1 rounded-xl bg-indigo-50 p-2.5 text-indigo-700"><BriefcaseBusiness className="h-5 w-5"/></span><div><p className="text-xs font-bold uppercase tracking-[.16em] text-indigo-700">Espace recrutement</p><h1 className="mt-1 text-2xl font-bold tracking-tight">Campagnes</h1><p className="mt-1 text-sm text-slate-500">Publiez vos postes, suivez les candidatures et gérez les étapes de sélection.</p></div></div>
+        <button onClick={() => router.push('/recruitment/campaigns/new')} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"><Plus className="h-4 w-4"/>Nouvelle campagne</button>
+      </header>
 
-  const filteredCampaigns = campaigns.filter(c => 
-    c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+      <section className="grid gap-3 sm:grid-cols-3">
+        {[{ label: 'Campagnes au total', value: campaigns.length }, { label: 'En recrutement', value: active }, { label: 'Candidatures reçues', value: applicants }].map((item) => <article key={item.label} className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm"><p className="text-sm font-medium text-slate-500">{item.label}</p><p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">{loading ? '—' : item.value}</p></article>)}
+      </section>
 
-  return (
-    <div className="min-h-screen bg-[#191a1b00] p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-          <div>
-            <h1 className="text-4xl font-black text-slate-200 tracking-tight flex items-center">
-              Gestion des Recrutements
-              <span className="ml-4 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full uppercase tracking-widest">
-                Pro
-              </span>
-            </h1>
-            <p className="text-slate-500 mt-2 tracking-tight text-lg">Créez des campagnes complexes et analysez vos talents avec précision.</p>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div><h2 className="font-bold">Toutes les campagnes</h2><p className="mt-0.5 text-sm text-slate-500">{filtered.length} résultat{filtered.length === 1 ? '' : 's'}</p></div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher…" className="w-56 rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/></label>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400">{statuses.map((s) => <option key={s} value={s}>{s === 'ALL' ? 'Tous les statuts' : statusText[s]}</option>)}</select>
           </div>
-            {/* Search & Filters */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-8">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-            <input 
-              type="text"
-              placeholder="Rechercher une campagne..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-auto pl-12 pr-4 py-3.5 bg-gray border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all shadow-sm"
-            />
-          </div>
-          <button className="flex items-center px-6 py-3 bg-white border border-slate-200 rounded-2xl text-slate-600 font-bold hover:bg-slate-50 shadow-sm transition-all">
-            <Filter className="w-5 h-5 mr-2" />
-            Filtres
-          </button>
         </div>
-          <button 
-            onClick={() => router.push('/recruitment/campaigns/new')}
-            className="flex items-center px-6 py-3 bg-gray border border-gray text-green rounded-2xl font-bold  hover:scale-105 active:scale-95 transition-all"
-          >
-            <PlusCircle className="w-5 h-5 mr-2" />
-            Nouvelle Campagne
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-            <p className="text-slate-500 mt-4 font-medium">Chargement de vos campagnes...</p>
-          </div>
-        ) : filteredCampaigns.length === 0 ? (
-          <div className="bg-white rounded-3xl border-2 border-dashed border-slate-200 p-20 text-center">
-            <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Plus className="w-12 h-12 text-blue-500" />
-            </div>
-            <h3 className="text-2xl font-black text-slate-900">Aucune campagne pour le moment</h3>
-            <p className="text-slate-500 mt-3 max-w-md mx-auto text-lg">
-              Lancez votre premier recrutement en créant une campagne avec un formulaire ou un test personnalisé.
-            </p>
-            <button 
-              onClick={() => router.push('/recruitment/campaigns/new')}
-              className="mt-8 px-8 py-3.5 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all shadow-xl"
-            >
-              Créer ma première campagne
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredCampaigns.map((campaign, index) => (
-              <motion.div
-                key={campaign.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="group bg-gray rounded-3xl border border-slate-200 p-6 shadow-sm hover:shadow-2xl hover:border-blue-200 transition-all duration-300 relative overflow-hidden"
-              >
-                {/* Status Badge */}
-                <div className="flex items-center justify-between mb-6">
-                  <div className={`flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                    campaign.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 
-                    campaign.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-700'
-                  }`}>
-                    {campaign.status === 'ACTIVE' ? <CheckCircle2 className="w-3 h-3 mr-1" /> : <Clock className="w-3 h-3 mr-1" />}
-                    {campaign.status}
-                  </div>
-                  <button className="p-2 text-slate-400 hover:text-slate-900 rounded-xl hover:bg-slate-50">
-                    <MoreVertical className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <h3 className="text-xl font-black text-yellow-700 group-hover:text-blue-600 transition-colors line-clamp-1">
-                  {campaign.title}
-                </h3>
-                <p className="text-slate-200 mt-2 text-sm line-clamp-2 h-10">
-                  {campaign.description || 'Aucune description fournie.'}
-                </p>
-
-                {/* Stats row */}
-                <div className="flex items-center gap-6 mt-8 p-4 bg-slate border border-2 rounded-2xl">
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-200 uppercase tracking-wider">Candidats</span>
-                    <span className="text-xl font-black text-slate-2
-                    00">{campaign._count.candidatures}</span>
-                  </div>
-                  <div className="w-px h-8 bg-slate-200" />
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Test</span>
-                    <span className="flex items-center text-xl font-black text-slate-900">
-                      <Trophy className="w-4 h-4 mr-1 text-yellow-500" />
-                      Oui
-                    </span>
-                  </div>
-                </div>
-
-                {/* Actions Grid */}
-                <div className="grid grid-cols-2 gap-3 mt-8">
-                  <button 
-                    onClick={() => router.push(`/recruitment/campaigns/${campaign.id}/dashboard`)}
-                    className="flex items-center justify-center px-4 py-2.5 bg-blue-50 text-blue-700 rounded-xl text-sm font-bold hover:bg-blue-100 transition-all"
-                  >
-                    <LayoutDashboard className="w-4 h-4 mr-2" />
-                    Dashboard
-                  </button>
-                  <button 
-                    onClick={() => router.push(`/formbuilder?id=${campaign.formId}`)}
-                    className="flex items-center justify-center px-4 py-2.5 bg-slate-50 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-100 transition-all"
-                  >
-                    <Edit className="w-4 h-4 mr-2" />
-                    Éditer Test
-                  </button>
-                  <button 
-                    onClick={() => copyPublicLink(campaign.id)}
-                    className="col-span-2 flex items-center justify-center px-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all"
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copier le Lien Public
-                  </button>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        )}
-      </div>
+        {loading ? <div className="px-5 py-12 text-center text-sm text-slate-500">Chargement des campagnes…</div> : filtered.length === 0 ? <div className="px-5 py-14 text-center"><BriefcaseBusiness className="mx-auto h-9 w-9 text-slate-300"/><h3 className="mt-3 font-semibold text-slate-900">{campaigns.length ? 'Aucun résultat' : 'Aucune campagne pour le moment'}</h3><p className="mt-1 text-sm text-slate-500">Créez une campagne pour organiser votre prochain recrutement.</p>{!campaigns.length && <button onClick={() => router.push('/recruitment/campaigns/new')} className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Créer une campagne</button>}</div> : <div className="divide-y divide-slate-100">
+          {filtered.map((campaign) => {
+            const forms = campaign.collectionForms?.length ? campaign.collectionForms : campaign.formId ? [{ form: { id: campaign.formId, name: 'Formulaire de candidature' } }] : [];
+            return <article key={campaign.id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,1.6fr)_150px_150px_auto] md:items-center">
+              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-slate-900">{campaign.title}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${campaign.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : campaign.status === 'CLOSED' ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700'}`}>{statusText[campaign.status] || campaign.status}</span></div><p className="mt-1 line-clamp-1 text-sm text-slate-500">{campaign.description || 'Aucune description'}</p><div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500"><FileText className="h-3.5 w-3.5"/>{forms.length} formulaire{forms.length === 1 ? '' : 's'} associé{forms.length === 1 ? '' : 's'}</div></div>
+              <div className="flex items-center gap-2 text-sm text-slate-600"><Users className="h-4 w-4 text-slate-400"/><span className="font-semibold text-slate-900">{campaign._count.candidatures}</span>candidatures</div>
+              <div className="text-sm text-slate-500">Créée le {new Date(campaign.createdAt).toLocaleDateString('fr-FR')}</div>
+              <div className="flex flex-wrap gap-2"><Link href={`/recruitment/campaigns/${campaign.id}/dashboard`} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Ouvrir<ArrowUpRight className="h-3.5 w-3.5"/></Link>{forms[0] && <Link href={`/forms/${forms[0].form.id}/dashboard`} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-white">Réponses</Link>}</div>
+            </article>;
+          })}
+        </div>}
+      </section>
     </div>
-  );
+  </main>;
 }

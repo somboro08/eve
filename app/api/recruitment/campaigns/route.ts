@@ -17,6 +17,10 @@ export async function GET(request: Request) {
       },
       include: {
         form: true,
+        collectionForms: {
+          include: { form: { include: { _count: { select: { responses: true } } } } },
+          orderBy: { order: 'asc' },
+        },
         _count: {
           select: { candidatures: true }
         }
@@ -42,35 +46,30 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { title, description, formConfig, eventId } = body;
+    const { title, description, formConfig, eventId, formId } = body;
 
     if (!title) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
 
-    // 1. Create the Form first
-    const form = await prisma.form.create({
-      data: {
-        name: `Formulaire pour ${title}`,
-        content: formConfig,
-        userId: session.user.id,
-        status: 'published',
-        publishedAt: new Date(),
-      }
-    });
+    // A campaign may start with a selected owned form or create its first form.
+    let form = formId ? await prisma.form.findFirst({ where: { id: formId, userId: session.user.id } }) : null;
+    if (formId && !form) return NextResponse.json({ error: 'Formulaire introuvable ou non autorisé' }, { status: 404 });
+    if (!form && formConfig) {
+      form = await prisma.form.create({ data: { name: `Formulaire pour ${title}`, content: formConfig, userId: session.user.id, status: 'draft' } });
+    }
 
     // 2. Create the Campaign
-    console.log("DEBUG: Prisma models available:", Object.keys(prisma));
-    console.log("DEBUG: RecruitmentCampaign model:", (prisma as any).recruitmentCampaign);
-    
-    const campaign = await (prisma as any).recruitmentCampaign.create({
+    if (!form) return NextResponse.json({ error: 'Sélectionnez ou créez un formulaire' }, { status: 400 });
+    const campaign = await prisma.recruitmentCampaign.create({
       data: {
         title,
         description,
         userId: session.user.id,
         eventId: eventId || null,
         formId: form.id,
-        status: 'ACTIVE'
+        status: 'DRAFT',
+        collectionForms: { create: { formId: form.id, purpose: 'APPLICATION', order: 0 } }
       },
       include: {
         form: true

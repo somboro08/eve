@@ -70,6 +70,14 @@ export default function NewProgramPage() {
         title: formData.title,
         type: formData.type,
         description: formData.description,
+        subtitle: formData.subtitle || undefined,
+        startDate: formData.startDate || undefined,
+        endDate: formData.endDate || undefined,
+        validationDeadline: formData.validationDeadline || undefined,
+        resultsDate: formData.resultsDate || undefined,
+        visibility: formData.visibility as "PUBLIC" | "PRIVATE" | "INVITATION_ONLY",
+        isIndividual: formData.isIndividual,
+        maxParticipantsPerTeam: formData.maxParticipantsPerTeam,
       });
       router.push(`/programs/${program.id}/configuration`);
     } catch (error) {

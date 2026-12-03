@@ -4,6 +4,18 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from '@/lib/prisma';
 import { FormConfig } from '@/app/formbuilder/types/form-types';
 
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const campaign = await prisma.recruitmentCampaign.findUnique({
+    where: { id },
+    select: { id: true, title: true, description: true, status: true, form: { select: { id: true, name: true, content: true, status: true, publishedAt: true } } },
+  });
+  if (!campaign || campaign.status !== 'ACTIVE' || !campaign.form || (campaign.form.status !== 'published' && !campaign.form.publishedAt)) {
+    return NextResponse.json({ error: 'Cette campagne n’est pas ouverte aux candidatures.' }, { status: 404 });
+  }
+  return NextResponse.json(campaign);
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -25,8 +37,8 @@ export async function POST(
       return NextResponse.json({ error: 'Campaign or Form not found' }, { status: 404 });
     }
 
-    if (campaign.status === 'CLOSED') {
-      return NextResponse.json({ error: 'This campaign is closed' }, { status: 400 });
+    if (campaign.status !== 'ACTIVE') {
+      return NextResponse.json({ error: 'This campaign is not open for applications' }, { status: 400 });
     }
 
     const formConfig = campaign.form.content as unknown as FormConfig;

@@ -72,19 +72,7 @@ export default function NewCampaignPage() {
     try {
       let response: Response;
       let data: any;
-      // Use selected form if available, otherwise create new
-      let formConfig;
-
-      if (selectedFormId) {
-        // Use existing form - fetch its config
-        const formRes = await fetch(`/api/forms/${selectedFormId}`);
-        if (formRes.ok) {
-          formConfig = await formRes.json();
-        }
-      }
-
-      // If no selected form, create a new one (original behavior)
-      if (!formConfig) {
+      if (!selectedFormId) {
         const initialFormConfig = {
           title: formData.title,
           description: formData.description,
@@ -133,21 +121,20 @@ export default function NewCampaignPage() {
           return;
         }
       } else {
-        // Use existing form
         response = await fetch('/api/recruitment/campaigns', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             title: formData.title,
             description: formData.description,
-            formConfig: formConfig.content || formConfig
+            formId: selectedFormId
           })
         });
 
         data = await response.json();
         if (response.ok) {
           toast.success('Campagne créée avec succès !');
-          router.push(`/formbuilder?id=${selectedFormId}`);
+          router.push(`/recruitment/campaigns/${data.id}/dashboard`);
           setLoading(false);
           return;
         }
@@ -164,18 +151,32 @@ export default function NewCampaignPage() {
   };
 
   const handleCreateNewForm = async () => {
-    const res = await fetch('/api/forms', {
+    if (!formData.title.trim()) {
+      toast.error('Saisissez le titre de la campagne avant de créer son formulaire.');
+      return;
+    }
+    const initialFormConfig = {
+      title: formData.title,
+      description: formData.description,
+      type: 'application',
+      sections: [{ id: 'section_1', title: 'Informations de candidature', fields: [], collapsed: false }],
+      style: { primaryColor: '#2563eb', backgroundColor: '#ffffff', textColor: '#1e293b', fontFamily: 'Inter', fontSize: '16px', spacing: '16px', padding: '24px' },
+    };
+    const res = await fetch('/api/recruitment/campaigns', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Nouvelle campagne form' }),
+      body: JSON.stringify({ title: formData.title, description: formData.description, formConfig: initialFormConfig }),
     });
     if (res.ok) {
-      const newForm = await res.json();
-      setForms(prev => [newForm, ...prev]);
-      setSelectedFormId(newForm.id);
-      setSelectedFormName(newForm.name);
+      const campaign = await res.json();
+      setSelectedFormId(campaign.formId);
+      setSelectedFormName(campaign.form?.name || 'Formulaire de candidature');
       setShowFormSelector(false);
-      router.push(`/formbuilder?id=${newForm.id}`);
+      toast.success('Campagne créée. Personnalisez son formulaire de candidature.');
+      router.push(`/formbuilder?id=${campaign.formId}`);
+    } else {
+      const data = await res.json().catch(() => ({}));
+      toast.error(data.error || 'Impossible de créer la campagne et son formulaire.');
     }
   };
 

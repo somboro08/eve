@@ -22,6 +22,10 @@ export async function getPrograms() {
       },
       statuses: true,
       phases: true,
+      collectionForms: {
+        include: { form: { include: { _count: { select: { responses: true } } } } },
+        orderBy: { order: "asc" },
+      },
     },
     orderBy: {
       createdAt: "desc",
@@ -49,8 +53,9 @@ export async function getProgramStats() {
   const totalApplications = programs.reduce((acc, p) => acc + p.applications.length, 0);
   const activePrograms = programs.filter(p => p.status === "PUBLISHED" || p.status === "IN_PROGRESS").length;
   
-  // Basic rate calculation (mock or based on statuses)
-  const completionRate = 75; // Logic to be refined with form data
+  const completionRate = totalApplications
+    ? Math.round(programs.reduce((acc, program) => acc + program.applications.filter((application) => application.status !== null).length, 0) / totalApplications * 100)
+    : 0;
 
   return {
     totalPrograms: programs.length,
@@ -69,6 +74,14 @@ export async function createProgram(data: {
   title: string;
   type: ProgramType;
   description?: string;
+  subtitle?: string;
+  startDate?: string;
+  endDate?: string;
+  validationDeadline?: string;
+  resultsDate?: string;
+  visibility?: ProgramVisibility;
+  isIndividual?: boolean;
+  maxParticipantsPerTeam?: number;
 }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) throw new Error("Unauthorized");
@@ -76,6 +89,10 @@ export async function createProgram(data: {
   const program = await prisma.program.create({
     data: {
       ...data,
+      startDate: data.startDate ? new Date(data.startDate) : null,
+      endDate: data.endDate ? new Date(data.endDate) : null,
+      validationDeadline: data.validationDeadline ? new Date(data.validationDeadline) : null,
+      resultsDate: data.resultsDate ? new Date(data.resultsDate) : null,
       userId: session.user.id,
       status: "DRAFT",
       visibility: "PUBLIC",
@@ -100,6 +117,10 @@ export async function getProgramById(id: string) {
       criteria: { orderBy: { createdAt: "asc" } },
       phases: { orderBy: { order: "asc" } },
       form: true,
+      collectionForms: {
+        include: { form: { include: { _count: { select: { responses: true } } } } },
+        orderBy: { order: "asc" },
+      },
       _count: {
         select: {
           applications: true,
@@ -144,10 +165,12 @@ export async function createProgramForm(programId: string, name: string) {
     }
   });
 
-  await prisma.program.update({
-    where: { id: programId },
-    data: { formId: form.id }
-  });
+  const program = await prisma.program.findFirst({ where: { id: programId, userId: session.user.id } });
+  if (!program) throw new Error("Program not found");
+  await prisma.$transaction([
+    prisma.programForm.create({ data: { programId, formId: form.id, purpose: "APPLICATION", order: 0 } }),
+    prisma.program.update({ where: { id: programId }, data: { formId: form.id } }),
+  ]);
 
   return form;
 }

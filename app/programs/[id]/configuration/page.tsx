@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import SelectorForm from '@/components/forms/SelectorForm';
+import CollectionFormsPanel from '@/components/forms/CollectionFormsPanel';
 import { FormConfig } from '@/app/formbuilder/types/form-types';
 import { ArrowLeft, BarChart3, CheckCircle2, Eye, FileText, Layout, Link2, ListFilter, Plus, Settings, Settings2 } from 'lucide-react';
 import { getProgramById, updateProgramStatuses, updateProgramCriteria, createProgramForm } from "../../actions";
@@ -174,6 +175,7 @@ export default function ProgramConfigurationPage() {
       </header>
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-6 py-10">
+        <div className="mb-6"><CollectionFormsPanel kind="program" opportunityId={id as string} /></div>
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
           {/* Tab: Workflow */}
           {activeTab === "workflow" && (

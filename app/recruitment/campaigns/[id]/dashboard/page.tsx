@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import CollectionFormsPanel from '@/components/forms/CollectionFormsPanel';
 
 interface Candidature {
   id: string;
@@ -153,6 +154,24 @@ export default function CampaignDashboardPage() {
     }
   };
 
+  const handleCampaignStatus = async () => {
+    if (!campaign) return;
+    const nextStatus = campaign.status === 'ACTIVE' ? 'CLOSED' : 'ACTIVE';
+    try {
+      const response = await fetch(`/api/recruitment/campaigns/${campaignId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Le statut n’a pas pu être modifié.');
+      setCampaign({ ...campaign, status: nextStatus });
+      toast.success(nextStatus === 'ACTIVE' ? 'Campagne publiée.' : 'Campagne clôturée.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erreur lors de la modification du statut.');
+    }
+  };
+
   const filteredCandidatures = useMemo(() => {
     return candidatures.filter(c => {
       const name = c.user?.name || (c.formResponse.answers as any).name || (c.formResponse.answers as any).nom || '';
@@ -196,6 +215,12 @@ export default function CampaignDashboardPage() {
             </div>
             
             <div className="flex items-center gap-3">
+              <button
+                onClick={handleCampaignStatus}
+                className={`flex items-center px-4 py-2 rounded-lg text-sm font-semibold transition-all ${campaign?.status === 'ACTIVE' ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' : 'bg-emerald-600 text-white hover:bg-emerald-700'}`}
+              >
+                {campaign?.status === 'ACTIVE' ? 'Clôturer la campagne' : 'Publier la campagne'}
+              </button>
               <button 
                 onClick={() => router.push(`/recruitment/campaigns/${campaignId}/apply`)}
                 className="flex items-center px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all"
@@ -245,6 +270,7 @@ export default function CampaignDashboardPage() {
 
       {/* Main Content */}
       <div className="max-w-[1600px] mx-auto px-6 py-8">
+        <div className="mb-6"><CollectionFormsPanel kind="campaign" opportunityId={String(campaignId)} /></div>
         {/* Filters & Actions Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 flex-1">

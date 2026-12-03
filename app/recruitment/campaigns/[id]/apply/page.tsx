@@ -37,13 +37,10 @@ export default function PublicApplicationPage() {
 
   const fetchCampaign = async () => {
     try {
-      // In a real app, this would be a public endpoint
-      const res = await fetch(`/api/recruitment/campaigns`);
-      const all = await res.json();
-      const current = all.find((c: any) => c.id === campaignId);
-      
-      if (!current) {
-        toast.error('Campagne introuvable');
+      const res = await fetch(`/api/recruitment/campaigns/${campaignId}/apply`, { cache: 'no-store' });
+      const current = await res.json();
+      if (!res.ok) {
+        toast.error(current.error || 'Campagne introuvable ou fermée.');
         return;
       }
       

@@ -1,459 +1,145 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { 
-  Calendar, Trophy, Rocket, Briefcase, Users, 
-  ShieldCheck, Layout, MessageSquare, BarChart3,
-  MousePointer2, Plus, Eye, Check
+import {
+  ArrowRight, BarChart3, Briefcase, Calendar, Check, ClipboardList, Layout,
+  MessageSquare, Sparkles, Trophy, Users,
 } from "lucide-react";
 import G from "./G";
 import AISidebar from "@/components/AI/AISidebar";
+import HomeFormIllustration from "./HomeFormIllustration";
+
+const features = [
+  { name: "Événements", href: "/dashboard", icon: Calendar, desc: "Billetterie, programme, intervenants, hébergement et paiements au même endroit." },
+  { name: "Programmes", href: "/programs", icon: Trophy, desc: "Appels à projets, candidatures, évaluation et clôture, étape par étape." },
+  { name: "Recrutement", href: "/recruitment/campaigns", icon: Users, desc: "Campagnes de sélection, tests et suivi des profils qualifiés." },
+  { name: "Marketplace", href: "/recruitment/marketplace", icon: Briefcase, desc: "Trouvez sponsors, staff et prestataires pour votre événement." },
+  { name: "Formulaires", href: "/formbuilder", icon: Layout, desc: "Créez des formulaires clairs, à partager par lien, sur ordinateur comme sur mobile." },
+  { name: "Sondages & analyses", href: "/surveys", icon: BarChart3, desc: "Collectez les retours après l’événement et suivez vos résultats." },
+];
+
+const steps = [
+  { n: "1", title: "Créez", text: "Décrivez votre événement ou votre programme, fixez les dates, les billets et les informations pratiques." },
+  { n: "2", title: "Rassemblez", text: "Recevez les inscriptions et candidatures, recrutez votre équipe, trouvez sponsors et prestataires." },
+  { n: "3", title: "Pilotez", text: "Suivez les paiements, la participation et les retours depuis un tableau de bord unique." },
+];
 
 export default function HomePage() {
-  const [step, setStep] = useState(0); // 0: empty, 1: building, 2: preview
-  const [addedFields, setAddedFields] = useState<string[]>([]);
   const [showAI, setShowAI] = useState(false);
-
-  // Simulation d'animation au chargement
-  useEffect(() => {
-    const timer1 = setTimeout(() => {
-      setAddedFields(["Nom complet"]);
-    }, 1000);
-    const timer2 = setTimeout(() => {
-      setAddedFields(["Nom complet", "Email professionnel"]);
-    }, 2000);
-    return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-    };
-  }, []);
-
-  const categories = [
-    {
-      title: "Gestion & programmes",
-      color: "purple",
-      tools: [
-        { name: "Événements", href: "/events", icon: Calendar, desc: "Planification logistique complète pour vos projets." },
-        { name: "Programmes", href: "/programs", icon: Trophy, desc: "Gestion d'appels à projets et concours d'innovation." },
-        { name: "Campagnes", href: "/recruitment/campaigns", icon: Rocket, desc: "Tests de sélection et recrutements massifs." },
-      ]
-    },
-    {
-      title: "Écosystème & talents",
-      color: "teal",
-      tools: [
-        { name: "Marketplace", href: "/recruitment/marketplace", icon: Briefcase, desc: "Trouvez des sponsors, du staff et des prestataires." },
-        { name: "Recrutement", href: "/recruitment/talent", icon: Users, desc: "Suivi centralisé des talents et des profils qualifiés." },
-        { name: "Staffing", href: "/recruitment/marketplace", icon: ShieldCheck, desc: "Gestion des équipes et rôles sur le terrain." },
-      ]
-    },
-    {
-      title: "Outils avancés",
-      color: "pink",
-      tools: [
-        { name: "Form builder", href: "/formbuilder", icon: Layout, desc: "Constructeur drag & drop intelligent et multi-colonnes." },
-        { name: "Sondages", href: "/surveys", icon: MessageSquare, desc: "Collecte et analyse de feedbacks post-événement." },
-        { name: "Analytics", href: "/programs", icon: BarChart3, desc: "Tableaux de bord et rapports de pilotage avancés." },
-      ]
-    }
-  ];
 
   return (
     <main className="home-page">
-      
-      {/* HERO SECTION - 2 COLUMNS */}
-      <section className="home-hero" style={{ padding: '6rem 1.5rem 10rem 1.5rem' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '4rem', alignItems: 'center' }}>
-          {/* Left: Content */}
+      {/* HERO */}
+      <section className="section">
+        <div className="page-container grid items-center gap-12 lg:grid-cols-2">
           <div>
-            <h1 style={{ marginBottom: '1.25rem', fontSize: '45px', letterSpacing: '-0.03em' }}>Pilotez tout votre écosystème.</h1>
-            <p style={{ color: 'var(--color-text-secondary)', maxWidth: '540px', marginBottom: '3rem', fontSize: '21px', fontWeight: 600, lineHeight: 1.6 }}>
-              Console de gestion modulaire pour organisations exigeantes. 
-              Centralisez vos opérations sur une interface native.
+            <p className="eyebrow mb-4">Plateforme d’organisation d’événements</p>
+            <h1>Organisez vos événements de A à Z, au même endroit.</h1>
+            <p className="mt-5 max-w-xl text-lg text-text-secondary">
+              Inscriptions, équipe, sponsors, prestataires et suivi : gérez chaque étape depuis une seule plateforme, simple à prendre en main.
             </p>
-            
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <Link href="/events/new" style={{
-                background: 'var(--c-purple-600)',
-                borderRadius: 'var(--border-radius-md)',
-                padding: '12px 28px',
-                fontSize: '17px',
-                fontWeight: 600,
-                color: '#ffffff',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center'
-              }}>
-                Démarrer un projet ↗
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/events/new" className="btn btn-primary btn-lg">
+                Créer un événement <ArrowRight size={20} aria-hidden />
               </Link>
-              <button
-                onClick={() => setShowAI(true)}
-                style={{
-                  padding: '6px 12px',
-                  background: 'var(--c-purple-600)',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: 'var(--border-radius-md)',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'background 0.2s',
-                  whiteSpace: 'nowrap'
-                }}
-                aria-label="Essayer EVE AI"
-              >
-                <MessageSquare className="mr-1 w-4 h-4" /> IA
-              </button>
-              <Link href="/how-it-works" style={{
-                background: 'transparent',
-                border: '0.5px solid var(--color-border-tertiary)',
-                borderRadius: 'var(--border-radius-md)',
-                padding: '12px 28px',
-                fontSize: '17px',
-                fontWeight: 600,
-                color: 'var(--color-text-secondary)',
-                textDecoration: 'none'
-              }}>
-                Voir la démo
-              </Link>
+              <Link href="/how-it-works" className="btn btn-lg">Voir comment ça marche</Link>
             </div>
+            <button type="button" onClick={() => setShowAI(true)} className="mt-6 inline-flex items-center gap-2 text-base font-semibold text-brand-600 hover:text-brand-800">
+              <Sparkles size={20} aria-hidden /> Essayer l’assistant IA
+            </button>
           </div>
 
-          {/* Right: Mockup Animation */}
-          <div style={{ 
-         
-            padding: '1.5rem', 
-            borderRadius: 'var(--border-radius-xl)',
-            border: '0.5px solid var(--color-border-tertiary)',
-            minHeight: '400px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            position: 'relative',
-            overflow: 'hidden',
+          <HomeFormIllustration />
+        </div>
+      </section>
 
-                    background: 'var(--color-background-primary)',
-        backgroundImage: 
-          'linear-gradient(var(--color-border-tertiary) 0.5px, transparent 0.5px), linear-gradient(90deg, var(--color-border-tertiary) 0.5px, transparent 0.5px)',
-        backgroundSize: '40px 40px'
-          }}>
-            {/* Header Mockup */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--color-border-tertiary)' }} />
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--color-border-tertiary)' }} />
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--color-border-tertiary)' }} />
-              </div>
-              <button 
-                onClick={() => setStep(step === 2 ? 1 : 2)}
-                style={{
-                  padding: '6px 12px',
-                  background: step === 2 ? 'var(--c-teal-50)' : 'var(--color-background-primary)',
-                  border: '0.5px solid var(--color-border-tertiary)',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  color: step === 2 ? 'var(--c-teal-600)' : 'var(--color-text-secondary)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                {step === 2 ? <><Layout size={12}/> Editeur</> : <><Eye size={12}/> Aperçu ↗</>}
-              </button>
-            </div>
+      {/* FONCTIONNALITÉS */}
+      <section className="section bg-background-primary">
+        <div className="page-container">
+          <div className="mb-10 max-w-2xl">
+            <h2>Tout ce qu’il faut pour réussir votre événement</h2>
+            <p className="mt-3 text-lg text-text-secondary">Chaque outil fonctionne seul, et tous partagent les mêmes données.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((f) => (
+              <Link key={f.name} href={f.href} className="card card-glow group flex flex-col gap-3 p-6">
+                <span className="inline-grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                  <f.icon size={24} aria-hidden />
+                </span>
+                <h3>{f.name}</h3>
+                <p className="text-base text-text-secondary">{f.desc}</p>
+                <span className="mt-auto inline-flex items-center gap-1 pt-2 text-base font-semibold text-brand-600">
+                  Ouvrir <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
-            <div style={{ display: 'flex', gap: '1rem', flex: 1 }}>
-              {step !== 2 ? (
-                <>
-                  {/* Drag palette */}
-                  <div style={{ width: '120px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {["Texte", "Email", "Date", "Choix"].map((label, i) => (
-                      <div key={i} style={{
-                        padding: '8px',
-                        background: 'var(--color-background-primary)',
-                        border: '0.5px solid var(--color-border-tertiary)',
-                        borderRadius: '6px',
-                        fontSize: '13px',
-                        color: 'var(--color-text-tertiary)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px'
-                      }}>
-                        <Plus size={10} /> {label}
-                      </div>
-                    ))}
-                  </div>
-                  {/* Canvas */}
-                  <div style={{ 
-                    flex: 1, 
-                    background: 'var(--color-background-primary)', 
-                    border: '0.5px solid var(--color-border-tertiary)', 
-                    borderRadius: 'var(--border-radius-lg)',
-                    padding: '1rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px'
-                  }}>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-tertiary)', borderBottom: '0.5px solid var(--color-border-tertiary)', paddingBottom: '8px', marginBottom: '4px' }}>
-                      Nouveau formulaire
-                    </div>
-                    {addedFields.map((field, i) => (
-                      <div key={i} style={{
-                        padding: '12px',
-                        background: 'var(--color-background-secondary)',
-                        borderRadius: '8px',
-                        border: '0.5px solid var(--c-purple-600)',
-                        fontSize: '15px',
-                        color: 'var(--color-text-primary)',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        animation: 'fadeIn 0.3s ease'
-                      }}>
-                        {field}
-                        <Check size={12} color="var(--c-purple-600)" />
-                      </div>
-                    ))}
-                    <div style={{ 
-                      height: '40px', 
-                      border: '1px dashed var(--color-border-primary)', 
-                      borderRadius: '8px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '13px',
-                      color: 'var(--color-text-tertiary)'
-                    }}>
-                      Déposer ici
-                    </div>
-                  </div>
-                </>
-              ) : (
-                /* Preview Mode */
-                <div style={{ 
-                  flex: 1, 
-                  background: 'var(--color-background-primary)', 
-                  border: '2px solid var(--color-border-info)', 
-                  borderRadius: 'var(--border-radius-lg)',
-                  padding: '2rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '1.5rem',
-                  animation: 'slideIn 0.4s ease'
-                }}>
-                  <h3 style={{ fontSize: '19px', margin: 0 }}>Inscription à l'événement</h3>
-                  {addedFields.map((field, i) => (
-                    <div key={i}>
-                      <label style={{ fontSize: '14px', color: 'var(--color-text-secondary)', display: 'block', marginBottom: '6px' }}>{field}</label>
-                      <div style={{ height: '36px', background: 'var(--color-background-secondary)', borderRadius: '6px', border: '0.5px solid var(--color-border-tertiary)' }} />
-                    </div>
-                  ))}
-                  <button style={{ 
-                    marginTop: '1rem',
-                    padding: '10px',
-                    background: 'var(--c-purple-600)',
-                    color: '#ffffff',
-                    borderRadius: '6px',
-                    fontSize: '15px',
-                    fontWeight: 600
-                  }}>Envoyer le formulaire ↗</button>
+      {/* ÉTAPES */}
+      <section className="section">
+        <div className="page-container">
+          <h2 className="mb-10 max-w-2xl">Trois étapes, sans complication</h2>
+          <ol className="grid gap-6 md:grid-cols-3">
+            {steps.map((s) => (
+              <li key={s.n} className="flex gap-4">
+                <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-600 font-display text-lg font-bold text-white">{s.n}</span>
+                <div>
+                  <h3>{s.title}</h3>
+                  <p className="mt-1 text-base text-text-secondary">{s.text}</p>
                 </div>
-              )}
-            </div>
-            
-            {/* Cursor Animation */}
-            {step === 0 && (
-              <div style={{
-                position: 'absolute',
-                top: '60%',
-                left: '20%',
-                color: 'var(--color-text-primary)',
-                animation: 'moveCursor 3s infinite',
-                pointerEvents: 'none'
-              }}>
-                <MousePointer2 size={24} fill="currentColor" />
-              </div>
-            )}
-          </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
-    
-    {/* AI Sidebar */}
-    {showAI && <AISidebar onClose={() => setShowAI(false)} />}
 
-    <G />
+      {/* FORMULAIRES + IA */}
+      <section className="section bg-background-primary">
+        <div className="page-container">
+          <div className="mb-8 max-w-2xl">
+            <p className="eyebrow mb-3">Formulaires</p>
+            <h2>Décrivez le formulaire, l’IA le construit</h2>
+            <ul className="mt-4 space-y-2 text-lg text-text-secondary">
+              {["Une phrase suffit pour obtenir un formulaire complet", "Modifiable question par question dans l’éditeur", "Lisible sur téléphone, avec enregistrement automatique des réponses"].map((t) => (
+                <li key={t} className="flex gap-3"><Check size={22} className="mt-0.5 flex-none text-brand-600" aria-hidden />{t}</li>
+              ))}
+            </ul>
+          </div>
+          <G />
+        </div>
+      </section>
 
-      {/* METRIC CARDS */}
-      <section style={{ 
-        padding: '3rem 1.5rem',
-        background: 'var(--color-background-secondary)',
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '12px' }}>
-          <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
-            <div style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Événements traités</div>
-            <div style={{ fontSize: '28px', fontWeight: 600, color: 'var(--color-text-primary)' }}>1,200+</div>
-          </div>
-          <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
-            <div style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Utilisateurs actifs</div>
-            <div style={{ fontSize: '28px', fontWeight: 600, color: 'var(--color-text-primary)' }}>50k+</div>
-          </div>
-          <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-md)' }}>
-            <div style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Partenaires vérifiés</div>
-            <div style={{ fontSize: '28px', fontWeight: 600, color: 'var(--color-text-primary)' }}>450+</div>
+      {/* APPEL À L'ACTION */}
+      <section className="section">
+        <div className="page-container">
+          <div className="rounded-2xl bg-brand-800 px-6 py-12 text-center sm:px-12" style={{ background: "var(--brand-800)" }}>
+            <h2 style={{ color: "#fff" }}>Prêt à organiser votre prochain événement ?</h2>
+            <p className="mx-auto mt-3 max-w-xl text-lg" style={{ color: "rgba(255,255,255,0.8)" }}>Créez votre compte et lancez votre premier événement en quelques minutes.</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/auth/signup" className="btn btn-lg" style={{ background: "#fff", color: "#2A1D66", borderColor: "#fff" }}>Créer un compte</Link>
+              <Link href="/pricing" className="btn btn-lg" style={{ background: "transparent", color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}>Voir les tarifs</Link>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* TOOLS CATEGORIES */}
-      <section style={{
-        padding: '6rem 1.5rem',
-        background: 'var(--color-background-primary)'
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '6rem' }}>
-          {categories.map((cat, idx) => (
-            <div key={idx}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '2.5rem' }}>
-                <div style={{ width: '4px', height: '24px', borderRadius: '4px', background: `var(--c-${cat.color}-600)` }} />
-                <h2 style={{ fontSize: '21px', fontWeight: 600, margin: 0, color: 'var(--color-text-primary)' }}>{cat.title}</h2>
-              </div>
-              
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', 
-                gap: '16px' 
-              }}>
-                {cat.tools.map((tool, tIdx) => (
-                  <Link 
-                    key={tIdx} 
-                    href={tool.href}
-                    style={{ 
-                      textDecoration: 'none',
-                      background: 'var(--color-background-primary)',
-                      border: '0.5px solid var(--color-border-tertiary)',
-                      borderRadius: 'var(--border-radius-lg)',
-                      padding: '1.25rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '1.25rem',
-                      transition: 'border-color 0.2s'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--color-border-secondary)'}
-                    onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--color-border-tertiary)'}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <div style={{ 
-                        padding: '8px', 
-                        borderRadius: '6px', 
-                        background: `var(--c-${cat.color}-50)`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}>
-                        <tool.icon size={16} strokeWidth={1.5} color={`var(--c-${cat.color}-600)`} />
-                      </div>
-                      <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: 'var(--color-text-primary)' }}>{tool.name}</h3>
-                    </div>
-                    <p style={{ fontSize: '17px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: '1.6' }}>
-                      {tool.desc}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* FEATURED CARD */}
-      <section style={{ 
-        padding: '8rem 1.5rem', 
-        background: 'var(--color-background-secondary)' 
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <div style={{ 
-            background: 'var(--color-background-primary)',
-            border: '2px solid var(--color-border-info)',
-            borderRadius: 'var(--border-radius-xl)',
-            padding: '3.5rem 2.5rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1.5rem'
-          }}>
-            <div style={{ 
-              padding: '4px 12px', 
-              background: 'var(--color-background-info)', 
-              color: 'var(--color-text-info)', 
-              borderRadius: 'var(--border-radius-md)',
-              fontSize: '14px',
-              fontWeight: 600,
-              width: 'fit-content'
-            }}>
-              Module vedette
-            </div>
-            <h2 style={{ fontSize: '28px', fontWeight: 600, margin: 0 }}>Form builder : moteur avancé</h2>
-            <p style={{ color: 'var(--color-text-secondary)', maxWidth: '540px', margin: 0, fontSize: '18px' }}>
-              Créez des workflows complexes en quelques minutes. Systèmes de grille intelligents, logique conditionnelle et contrôle absolu sur vos données.
-            </p>
-            <Link href="/formbuilder" style={{
-              background: 'var(--c-purple-600)',
-              color: '#ffffff',
-              borderRadius: 'var(--border-radius-md)',
-              padding: '12px 32px',
-              fontSize: '17px',
-              fontWeight: 600,
-              textDecoration: 'none',
-              width: 'fit-content',
-              display: 'inline-flex'
-            }}>
-              Initialiser le builder ↗
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer style={{ 
-        marginTop: '0', 
-        paddingTop: '4rem', 
-        borderTop: '0.5px solid var(--color-border-tertiary)',
-        background: 'var(--color-background-primary)',
-        paddingBottom: '4rem'
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 1.5rem', display: 'flex', flexDirection: 'column', gap: '4rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '4rem' }}>
-            <div style={{ maxWidth: '300px' }}>
-              <img src="/eventflow6.svg" alt="Logo" style={{ height: '18px', marginBottom: '1.5rem', opacity: 0.9 }} />
-              <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)', lineHeight: '1.6' }}>
-                Le standard pour la gestion d'écosystèmes complexes et les programmes d'innovation d'envergure.
-              </p>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <span style={{ fontSize: '17px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Produit</span>
-                <Link href="/pricing" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Tarifs</Link>
-                <Link href="/formbuilder" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Form builder</Link>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <span style={{ fontSize: '17px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Ressources</span>
-                <Link href="/docs" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Documentation</Link>
-                <Link href="/blog" style={{ fontSize: '15px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Blog</Link>
-              </div>
-            </div>
-          </div>
-          <div style={{ borderTop: '0.5px solid var(--color-border-tertiary)', paddingTop: '2.5rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>
-              © 2026 Eventflow pro. Tous droits réservés.
-            </div>
-            <div style={{ fontSize: '14px', color: 'var(--color-text-info)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }} />
-              Statut système : opérationnel
-            </div>
-          </div>
+      <footer className="border-t border-border-tertiary py-10">
+        <div className="page-container flex flex-col items-center justify-between gap-4 text-base text-text-secondary sm:flex-row">
+          <span className="inline-flex items-center gap-2 font-semibold text-text-primary"><ClipboardList size={20} aria-hidden /> EventFlow Pro</span>
+          <nav aria-label="Pied de page" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            <Link href="/how-it-works" className="hover:text-text-primary">Comment ça marche</Link>
+            <Link href="/pricing" className="hover:text-text-primary">Tarifs</Link>
+            <Link href="/blog" className="hover:text-text-primary">Blog</Link>
+            <Link href="/docs" className="hover:text-text-primary">Documentation</Link>
+            <Link href="/about" className="hover:text-text-primary">À propos</Link>
+          </nav>
         </div>
       </footer>
+
+      {showAI && <AISidebar onClose={() => setShowAI(false)} />}
     </main>
   );
 }

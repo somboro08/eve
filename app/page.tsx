@@ -44,16 +44,18 @@ export default function HomePage() {
       <section className="section">
         <div className="page-container grid items-center gap-12 lg:grid-cols-2">
           <div>
-            <p className="eyebrow mb-4">Plateforme d’organisation d’événements</p>
             <h1>Organisez vos événements de A à Z, au même endroit.</h1>
             <p className="mt-5 max-w-xl text-lg text-text-secondary">
               Inscriptions, équipe, sponsors, prestataires et suivi : gérez chaque étape depuis une seule plateforme, simple à prendre en main.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/events/new" className="btn btn-primary btn-lg">
+              <Link href="/events/new" className="btn btn-primary">
                 Créer un événement <ArrowRight size={20} aria-hidden />
               </Link>
-              <Link href="/how-it-works" className="btn btn-lg">Voir comment ça marche</Link>
+              <Link href="/formbuilder" className="btn">
+                <ClipboardList size={18} aria-hidden /> Créer un formulaire
+              </Link>
+              <Link href="/how-it-works" className="btn">Voir comment ça marche</Link>
             </div>
             <button type="button" onClick={() => setShowAI(true)} className="mt-6 inline-flex items-center gap-2 text-base font-semibold text-brand-600 hover:text-brand-800">
               <Sparkles size={20} aria-hidden /> Essayer l’assistant IA

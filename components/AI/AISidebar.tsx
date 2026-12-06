@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { Users, MessageSquare, Loader2, X, CheckCircle2, Zap, Sparkles, Calendar, FileText, Send, Mic, Trash2, Eye, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
+import { normalizeGeneratedFormConfig, parseGeneratedForm } from '@/app/formbuilder/utils/ai-form-config';
 
 interface Message {
   id: string;
@@ -13,6 +15,7 @@ interface Message {
   metadata?: {
     type?: 'form-creation' | 'recruitment' | 'general';
     formConfig?: any;
+    formId?: string;
     progress?: number;
     step?: 'thinking' | 'verifying' | 'creating' | 'completed' | 'error';
     message?: string;
@@ -24,6 +27,7 @@ interface AIResponse {
   message: string;
   formConfig?: any;
   action?: 'create-form' | 'continue' | 'redirect';
+  formId?: string;
   progress?: number;
   step?: string;
 }
@@ -90,7 +94,7 @@ export default function AISidebar({ onClose }: { onClose?: () => void }) {
         content: response.message,
         timestamp: new Date().toISOString(),
         status: 'completed',
-        metadata: { type: response.action === 'create-form' ? 'form-creation' : 'general', formConfig: response.formConfig },
+        metadata: { type: response.action === 'create-form' ? 'form-creation' : 'general', formConfig: response.formConfig, formId: response.formId },
       }]);
     } catch (error) {
       console.error('Erreur IA:', error);
@@ -108,11 +112,11 @@ export default function AISidebar({ onClose }: { onClose?: () => void }) {
   }, [isTyping, loading]);
 
   // Gérer le message utilisateur
-  const handleUserMessage = (content: string): AIResponse => {
+  const handleUserMessage = async (content: string): Promise<AIResponse> => {
     const lower = content.toLowerCase();
 
     // Détecter si l'utilisateur veut créer un formulaire
-    const formKeywords = ['formulaire', 'form', 'créer un formulaire', 'champ', 'inscription'];
+    const formKeywords = ['formulaire', 'form', 'créer un formulaire', 'champ', 'inscription', 'option', 'condition', 'logique', 'checkbox', 'case a cocher', 'cases à cocher'];
     const hasFormRequest = formKeywords.some(kw => lower.includes(kw));
 
     // Détecter les types de formulaires possibles
@@ -137,13 +141,34 @@ export default function AISidebar({ onClose }: { onClose?: () => void }) {
       const formType = detectedFormType || 'inscription événementielle';
 
       // Générer une configuration de formulaire basée sur le type
-      const formConfig = generateFormConfig(formType);
+      const generated = await fetch('/api/ai/generate-form', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: content }),
+      });
+      const generatedPayload = await generated.json().catch(() => ({}));
+      if (!generated.ok) throw new Error(generatedPayload.error || 'La generation du formulaire a echoue.');
+      const formConfig = normalizeGeneratedFormConfig(parseGeneratedForm(generatedPayload.text));
+      const createResponse = await fetch('/api/forms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: formConfig.title }),
+      });
+      const created = await createResponse.json().catch(() => ({}));
+      if (!createResponse.ok) throw new Error(created.error || 'Impossible de creer le formulaire.');
+      const saveResponse = await fetch(`/api/forms/${created.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: formConfig.title, content: { ...formConfig, id: created.id } }),
+      });
+      if (!saveResponse.ok) throw new Error('La configuration generee n’a pas pu etre enregistree.');
 
       return {
         success: true,
-        message: `Super ! Je t'aide à créer un formulaire ${formType}. Je vais l'ouvrir dans le formulaire builder avec une configuration adaptée.`,
+        message: `Le formulaire « ${formConfig.title} » est prêt avec ses ${formConfig.sections.reduce((total, section) => total + section.fields.length, 0)} champs. Il est enregistré en brouillon avec ses choix et règles logiques.`,
         formConfig,
-        action: 'create-form'
+        action: 'create-form',
+        formId: created.id,
       };
     }
 
@@ -238,7 +263,7 @@ export default function AISidebar({ onClose }: { onClose?: () => void }) {
   };
 
   return (
-    <div className="fixed right-0 top-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl border-l border-gray-200 transform translate-x-0 transition-transform duration-300 z-50 flex flex-col" aria-label="Sidebar IA">
+    <div className="fixed right-0 top-0 h-full w-80 max-w-[90vw] bg-white shadow-lg border-l border-gray-200 transform translate-x-0 transition-transform duration-300 z-50 flex flex-col" aria-label="Sidebar IA">
       {/* Header */}
       <div className="flex border-b border-gray-200 px-6 py-4 flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -269,6 +294,11 @@ export default function AISidebar({ onClose }: { onClose?: () => void }) {
                 <p className={`text-sm line-clamp-4 font-medium ${isUser ? 'text-white' : 'text-gray-800'}`}>
                   {msg.content}
                 </p>
+                {!isUser && msg.metadata?.formId && (
+                  <Link href={`/formbuilder?id=${msg.metadata.formId}`} onClick={onClose} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
+                    Ouvrir dans l’éditeur <ExternalLink size={14} aria-hidden />
+                  </Link>
+                )}
                 {msg.status !== 'completed' && (
                   <p className="text-xs mt-1 opacity-80 {isUser ? 'text-white' : 'text-gray-500'}">
                     {new Date(msg.timestamp).toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit' })}
@@ -311,7 +341,7 @@ export default function AISidebar({ onClose }: { onClose?: () => void }) {
                 background: 'var(--color-background-secondary)',
                 border: '0.5px solid var(--color-border-tertiary)',
                 borderRadius: 'var(--border-radius-md)',
-                fontSize: '14px',
+                fontSize: '16px',
                 color: 'var(--color-text-primary)',
                 outline: 'none',
                 transition: 'border-color 0.2s'
@@ -328,7 +358,7 @@ export default function AISidebar({ onClose }: { onClose?: () => void }) {
               color: '#ffffff',
               border: 'none',
               borderRadius: 'var(--border-radius-md)',
-              fontSize: '13px',
+              fontSize: '15px',
               fontWeight: 500,
               cursor: 'pointer',
               transition: 'background 0.2s',

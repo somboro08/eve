@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { FormConfig } from "@/app/formbuilder/types/form-types";
@@ -150,35 +150,62 @@ export default function FormDashboardPage() {
     réponses: count
   }));
 
+  const rangeStart = new Date();
+  if (selectedTimeRange === 'week') rangeStart.setDate(rangeStart.getDate() - 6);
+  if (selectedTimeRange === 'month') rangeStart.setDate(rangeStart.getDate() - 29);
+  const filteredResponses = selectedTimeRange === 'all' ? responses : responses.filter((response) => new Date(response.createdAt) >= rangeStart);
+  const filteredByDate = filteredResponses.reduce((acc: Record<string, number>, response) => {
+    const date = new Date(response.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+    acc[date] = (acc[date] || 0) + 1;
+    return acc;
+  }, {});
+  const filteredChartData = Object.entries(filteredByDate).map(([date, count]) => ({ date, count }));
+
   // Analyse des questions
-  const questionStats = formConfig?.sections.flatMap(s => s.fields).map(field => {
-    const answers = responses.map(r => r.answers[field.id]).filter(a => a !== undefined);
+  const questionStats = formConfig?.sections.flatMap(section => section.fields.map(field => ({ ...field, sectionTitle: section.title }))).map(field => {
+    const answers = filteredResponses.map(r => r.answers?.[field.id]).filter(a => a !== undefined && a !== null && a !== '');
     const answerCount = answers.length;
 
     let stats = {
       fieldId: field.id,
       label: field.label,
       type: field.type,
+      sectionTitle: field.sectionTitle,
       total: answerCount,
-      answers: {} as Record<string, number>
+      responseRate: filteredResponses.length ? Math.round(answerCount / filteredResponses.length * 100) : 0,
+      answers: {} as Record<string, number>,
+      choiceTotal: 0,
+      average: null as number | null,
+      averageLength: null as number | null,
     };
 
     if (field.type === 'select' || field.type === 'radio' || field.type === 'checkbox') {
       answers.forEach(answer => {
         if (Array.isArray(answer)) {
           answer.forEach(val => {
-            stats.answers[val] = (stats.answers[val] || 0) + 1;
+            const answerLabel = field.options?.find((option) => option.value === String(val))?.label || String(val);
+            stats.answers[answerLabel] = (stats.answers[answerLabel] || 0) + 1;
           });
         } else if (answer) {
-          stats.answers[answer] = (stats.answers[answer] || 0) + 1;
+          const answerLabel = field.options?.find((option) => option.value === String(answer))?.label || String(answer);
+          stats.answers[answerLabel] = (stats.answers[answerLabel] || 0) + 1;
         }
       });
     }
 
+    stats.choiceTotal = Object.values(stats.answers).reduce((sum, count) => sum + count, 0);
+    if (['rating', 'scale', 'number'].includes(field.type)) {
+      const numericAnswers = answers.map(Number).filter(Number.isFinite);
+      stats.average = numericAnswers.length ? Number((numericAnswers.reduce((sum, value) => sum + value, 0) / numericAnswers.length).toFixed(1)) : null;
+    }
+    if (['text', 'textarea', 'email', 'phone', 'url', 'address'].includes(field.type)) {
+      const lengths = answers.map((answer) => String(answer).trim().length).filter(Boolean);
+      stats.averageLength = lengths.length ? Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length) : null;
+    }
     return stats;
   }).filter(stat => stat.total > 0); // Only show questions with responses
 
-  const COLORS = ['var(--c-purple-600)', 'var(--c-teal-600)', 'var(--c-coral-600)', 'var(--c-pink-600)', 'var(--c-amber-600)'];
+  const COLORS = ['#6c63ff', '#12a594', '#f97373', '#d946ef', '#f59e0b', '#0ea5e9', '#84cc16'];
 
   if (loading || sessionStatus === 'loading') {
     return (
@@ -327,13 +354,23 @@ export default function FormDashboardPage() {
         </div>
 
         {/* Graphiques */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text-secondary)', fontSize: '14px' }}>
+            Période des graphiques
+            <select value={selectedTimeRange} onChange={(event) => setSelectedTimeRange(event.target.value)} style={{ padding: '8px 10px', border: '1px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', background: 'var(--color-background-primary)', color: 'var(--color-text-primary)' }}>
+              <option value="week">7 derniers jours</option>
+              <option value="month">30 derniers jours</option>
+              <option value="all">Depuis le début</option>
+            </select>
+          </label>
+        </div>
         {responses.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
             {/* Évolution des réponses */}
             <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Évolution des réponses</h3>
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                <LineChart data={filteredChartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" />
                   <XAxis dataKey="date" stroke="var(--color-text-tertiary)" fontSize={12} />
                   <YAxis stroke="var(--color-text-tertiary)" fontSize={12} />
@@ -342,7 +379,7 @@ export default function FormDashboardPage() {
                     labelStyle={{ color: 'var(--color-text-primary)' }}
                     itemStyle={{ color: 'var(--color-text-secondary)' }}
                   />
-                  <Line type="monotone" dataKey="réponses" stroke="var(--c-purple-600)" strokeWidth={2} dot={{ r: 3, fill: 'var(--c-purple-600)' }} />
+                  <Line type="monotone" dataKey="count" name="Réponses" stroke="#6c63ff" strokeWidth={3} dot={{ r: 4, fill: '#6c63ff' }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -351,7 +388,7 @@ export default function FormDashboardPage() {
             <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Distribution des réponses</h3>
               <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                <BarChart data={filteredChartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" />
                   <XAxis dataKey="date" stroke="var(--color-text-tertiary)" fontSize={12} />
                   <YAxis stroke="var(--color-text-tertiary)" fontSize={12} />
@@ -360,7 +397,9 @@ export default function FormDashboardPage() {
                     labelStyle={{ color: 'var(--color-text-primary)' }}
                     itemStyle={{ color: 'var(--color-text-secondary)' }}
                   />
-                  <Bar dataKey="réponses" fill="var(--c-teal-600)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" name="Réponses" radius={[5, 5, 0, 0]}>
+                    {filteredChartData.map((entry, index) => <Cell key={`${entry.date}-${index}`} fill={COLORS[index % COLORS.length]} />)}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -371,24 +410,45 @@ export default function FormDashboardPage() {
         {responses.length > 0 && questionStats && questionStats.length > 0 && (
           <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem', marginBottom: '2.5rem' }}>
             <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Analyse des questions</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '1rem' }}>
               {questionStats.map((stat, index) => (
-                <div key={stat.fieldId} style={{ paddingBottom: '1rem', borderBottom: index < questionStats.length - 1 ? '0.5px solid var(--color-border-tertiary)' : 'none' }}>
+                <Fragment key={stat.fieldId}>
+                {(index === 0 || questionStats[index - 1].sectionTitle !== stat.sectionTitle) && <h4 key={`section-${stat.sectionTitle}`} style={{ gridColumn: '1 / -1', margin: '0.5rem 0 0', color: 'var(--color-text-secondary)', fontSize: '14px', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{stat.sectionTitle}</h4>}
+                <div key={stat.fieldId} style={{ padding: '1rem', border: '1px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-lg)', background: 'var(--color-background-primary)' }}>
                   <p style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '8px' }}>{stat.label}</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                    <span style={{ padding: '4px 8px', borderRadius: '999px', background: '#ede9fe', color: '#5b4acb', fontSize: '12px', fontWeight: 600 }}>{stat.total} réponse{stat.total === 1 ? '' : 's'}</span>
+                    <span style={{ padding: '4px 8px', borderRadius: '999px', background: '#ccfbf1', color: '#0f766e', fontSize: '12px', fontWeight: 600 }}>{stat.responseRate}% de réponse</span>
+                    {stat.average !== null && <span style={{ padding: '4px 8px', borderRadius: '999px', background: '#ffedd5', color: '#c2410c', fontSize: '12px', fontWeight: 600 }}>Moyenne : {stat.average}</span>}
+                    {stat.averageLength !== null && <span style={{ padding: '4px 8px', borderRadius: '999px', background: '#dbeafe', color: '#1d4ed8', fontSize: '12px', fontWeight: 600 }}>{stat.averageLength} caractères en moyenne</span>}
+                  </div>
                   {(stat.type === 'select' || stat.type === 'radio' || stat.type === 'checkbox') ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {Object.keys(stat.answers).length > 0 && (
+                        <div style={{ width: '100%', height: 210, marginBottom: '4px' }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <RePieChart>
+                              <Pie data={Object.entries(stat.answers).map(([name, value]) => ({ name, value }))} dataKey="value" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={3}>
+                                {Object.entries(stat.answers).map(([answer], colorIndex) => <Cell key={answer} fill={COLORS[colorIndex % COLORS.length]} />)}
+                              </Pie>
+                              <Tooltip />
+                              <Legend verticalAlign="bottom" height={32} />
+                            </RePieChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
                       {Object.entries(stat.answers).map(([answer, count]: [string, number], i) => (
                         <div key={answer} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <div style={{ flex: 1 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '4px' }}>
                               <span style={{ color: 'var(--color-text-secondary)' }}>{answer}</span>
                               <span style={{ color: 'var(--color-text-primary)', fontWeight: 500 }}>
-                                {Math.round((count / stat.total) * 100)}%
+                                {stat.choiceTotal ? Math.round((count / stat.choiceTotal) * 100) : 0}%
                               </span>
                             </div>
                             <div style={{ width: '100%', background: 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)', height: '8px' }}>
                               <div
-                                style={{ background: COLORS[i % COLORS.length], height: '100%', borderRadius: 'inherit', width: `${(count / stat.total) * 100}%` }}
+                                style={{ background: COLORS[i % COLORS.length], height: '100%', borderRadius: 'inherit', width: `${stat.choiceTotal ? (count / stat.choiceTotal) * 100 : 0}%` }}
                               />
                             </div>
                           </div>
@@ -402,6 +462,7 @@ export default function FormDashboardPage() {
                     </p>
                   )}
                 </div>
+                </Fragment>
               ))}
             </div>
           </div>

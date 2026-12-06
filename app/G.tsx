@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Sparkles, Terminal, ExternalLink, Edit3, CheckCircle, Loader2 } from 'lucide-react';
+import { normalizeGeneratedFormConfig } from './formbuilder/utils/ai-form-config';
 
 const ChatGemini = () => {
   const [input, setInput] = useState("");
@@ -37,7 +38,7 @@ const ChatGemini = () => {
         throw new Error("Format JSON non trouvé");
       }
 
-      const formConfig = JSON.parse(jsonMatch[0]);
+      const formConfig = normalizeGeneratedFormConfig(JSON.parse(jsonMatch[0]));
 
       // Étape 2: Créer le formulaire via l'API
       const createRes = await fetch('/api/forms', {
@@ -83,11 +84,11 @@ const ChatGemini = () => {
                 </span>
                 EventFlow AI
               </h2>
-              <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+              <p style={{ margin: '6px 0 0', fontSize: '15px', color: 'var(--color-text-secondary)' }}>
                 Générez des formulaires complexes par simple prompt.
               </p>
             </div>
-            <span style={{ padding: '4px 10px', background: 'var(--color-background-info)', color: 'var(--color-text-info)', borderRadius: '999px', fontSize: '10px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+            <span style={{ padding: '4px 10px', background: 'var(--color-background-info)', color: 'var(--color-text-info)', borderRadius: '999px', fontSize: '12px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
               Gemini · EventFlow
             </span>
           </div>
@@ -97,7 +98,7 @@ const ChatGemini = () => {
             {response || createdForm ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', animation: 'fadeIn 0.3s ease' }}>
                 <div style={{ background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-lg)' }}>
-                  <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.7, color: 'var(--color-text-secondary)' }}>
+                  <p style={{ margin: 0, fontSize: '16px', lineHeight: 1.7, color: 'var(--color-text-secondary)' }}>
                     {response}
                   </p>
 
@@ -106,14 +107,14 @@ const ChatGemini = () => {
                       <Link
                         href={`/f/${createdForm.id}`}
                         target="_blank"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 16px', background: 'var(--c-purple-600)', color: '#ffffff', fontWeight: 500, fontSize: '14px', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 16px', background: 'var(--c-purple-600)', color: '#ffffff', fontWeight: 500, fontSize: '16px', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
                       >
                         <ExternalLink size={16} />
                         Tester le formulaire
                       </Link>
                       <Link
                         href={`/formbuilder?id=${createdForm.id}`}
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 16px', background: 'var(--color-background-secondary)', color: 'var(--color-text-primary)', border: '0.5px solid var(--color-border-secondary)', fontWeight: 500, fontSize: '14px', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 16px', background: 'var(--color-background-secondary)', color: 'var(--color-text-primary)', border: '0.5px solid var(--color-border-secondary)', fontWeight: 500, fontSize: '16px', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
                       >
                         <Edit3 size={16} />
                         Ouvrir l'éditeur
@@ -123,7 +124,7 @@ const ChatGemini = () => {
                 </div>
 
                 {createdForm && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center', fontSize: '13px', color: 'var(--color-text-success)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center', fontSize: '15px', color: 'var(--color-text-success)' }}>
                     <CheckCircle size={15} />
                     Prêt à l'emploi
                   </div>
@@ -134,7 +135,7 @@ const ChatGemini = () => {
                 <div style={{ width: '56px', height: '56px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: 'var(--color-text-tertiary)' }}>
                   <Terminal size={24} />
                 </div>
-                <p style={{ margin: 0, color: 'var(--color-text-tertiary)', fontStyle: 'italic', maxWidth: '420px', marginLeft: 'auto', marginRight: 'auto', fontSize: '14px' }}>
+                <p style={{ margin: 0, color: 'var(--color-text-tertiary)', fontStyle: 'italic', maxWidth: '420px', marginLeft: 'auto', marginRight: 'auto', fontSize: '16px' }}>
                   « Crée un formulaire d'inscription pour un séminaire Tech avec nom, email et choix de l'atelier. »
                 </p>
               </div>
@@ -143,7 +144,7 @@ const ChatGemini = () => {
             {loading && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', padding: '1rem 0' }}>
                 <Loader2 size={24} color="var(--c-purple-600)" className="animate-spin" />
-                <p style={{ margin: 0, color: 'var(--color-text-tertiary)', fontSize: '12px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                <p style={{ margin: 0, color: 'var(--color-text-tertiary)', fontSize: '14px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                   Génération en cours…
                 </p>
               </div>
@@ -159,7 +160,7 @@ const ChatGemini = () => {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Décrivez votre formulaire…"
                 aria-label="Décrivez le formulaire à générer"
-                style={{ flex: '1 1 220px', minWidth: 0, padding: '14px 16px', fontSize: '14px', color: 'var(--color-text-primary)', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', outline: 'none' }}
+                style={{ flex: '1 1 220px', minWidth: 0, padding: '14px 16px', fontSize: '16px', color: 'var(--color-text-primary)', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', outline: 'none' }}
                 onFocus={(e) => e.currentTarget.style.borderColor = 'var(--color-border-info)'}
                 onBlur={(e) => e.currentTarget.style.borderColor = 'var(--color-border-tertiary)'}
                 onKeyDown={(e) => e.key === 'Enter' && !loading && handleSend()}
@@ -167,7 +168,7 @@ const ChatGemini = () => {
               <button
                 onClick={handleSend}
                 disabled={loading || !input.trim()}
-                style={{ padding: '14px 24px', background: 'var(--c-purple-600)', color: '#ffffff', border: 'none', borderRadius: 'var(--border-radius-md)', fontWeight: 500, fontSize: '14px', cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', opacity: loading || !input.trim() ? 0.5 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                style={{ padding: '14px 24px', background: 'var(--c-purple-600)', color: '#ffffff', border: 'none', borderRadius: 'var(--border-radius-md)', fontWeight: 500, fontSize: '16px', cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', opacity: loading || !input.trim() ? 0.5 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 {loading ? <Loader2 size={16} className="animate-spin" /> : "Générer"}
               </button>
@@ -175,7 +176,7 @@ const ChatGemini = () => {
           </div>
         </div>
 
-        <p style={{ marginTop: '1.5rem', textAlign: 'center', color: 'var(--color-text-tertiary)', fontSize: '11px', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+        <p style={{ marginTop: '1.5rem', textAlign: 'center', color: 'var(--color-text-tertiary)', fontSize: '13px', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
           Propulsé par Google Gemini & EventFlow Engine
         </p>
       </div>

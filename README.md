@@ -50,3 +50,6 @@ Voir `.env.example`. `DATABASE_URL` doit être une URL PostgreSQL (`postgresql:/
 ## Base de données
 
 PostgreSQL est la base de données utilisée par l’application. Les données de la base locale historique ont été importées dans `eventflow`; le schéma et la migration baseline sont dans `prisma/schema.prisma` et `prisma/migrations`.
+## Déploiement Render
+
+Le Blueprint Render est défini dans `render.yaml`. Consultez [DEPLOY_RENDER.md](DEPLOY_RENDER.md) pour préparer PostgreSQL, les variables d’environnement, les URI OAuth et le stockage persistant des téléversements.

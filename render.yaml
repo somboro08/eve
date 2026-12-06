@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: eventflow-pro
+    runtime: node
+    region: frankfurt
+    plan: 0.5c-512mb
+    buildCommand: bun install --frozen-lockfile && bun run prisma:generate && bun run build
+    preDeployCommand: bun run prisma:deploy
+    startCommand: bun run start
+    healthCheckPath: /api/health
+    disk:
+      name: eventflow-uploads
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BUN_VERSION
+        value: 1.3.14
+      - key: DATABASE_URL
+        sync: false
+      - key: NEXTAUTH_URL
+        fromService:
+          type: web
+          name: eventflow-pro
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NEXTAUTH_SECRET
+        generateValue: true
+      - key: GITHUB_ID
+        sync: false
+      - key: GITHUB_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: UPLOADS_DIR
+        value: /var/data/uploads

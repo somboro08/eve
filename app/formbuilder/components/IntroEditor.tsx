@@ -87,7 +87,7 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
                 <div style={{ padding: '6px', background: 'var(--color-background-info)', borderRadius: '6px', display: 'flex' }}>
                   <ImageIcon size={16} color="var(--color-text-info)" />
                 </div>
-                <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Galerie</h3>
+                <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Galerie</h3>
               </div>
               <label style={{
                 display: 'flex',
@@ -97,7 +97,7 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
                 background: 'var(--c-purple-600)',
                 color: '#ffffff',
                 borderRadius: '8px',
-                fontSize: '15px',
+                fontSize: '16px',
                 fontWeight: 600,
                 cursor: 'pointer'
               }}>
@@ -149,7 +149,7 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
                 background: 'var(--color-background-secondary)'
               }}>
                 <ImageIcon size={24} color="var(--color-text-tertiary)" strokeWidth={1} />
-                <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)' }}>Aucune image sélectionnée</p>
+                <p style={{ fontSize: '16px', color: 'var(--color-text-tertiary)' }}>Aucune image sélectionnée</p>
               </div>
             )}
           </div>
@@ -203,7 +203,7 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
             <div
                style={{
                  minHeight: '150px',
-                 fontSize: '15px',
+                 fontSize: '16px',
                  color: 'var(--color-text-secondary)',
                  lineHeight: '1.7',
                  outline: 'none',
@@ -223,7 +223,7 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
               background: 'var(--c-purple-600)',
               color: '#ffffff',
               borderRadius: 'var(--border-radius-md)',
-              fontSize: '15px',
+              fontSize: '16px',
               fontWeight: 600,
               border: 'none',
               cursor: 'pointer',
@@ -239,54 +239,9 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
         {/* Right: Sidebar Tools */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
 
-          {/* Themes Module */}
-          <div style={{
-            background: 'var(--color-background-primary)',
-            border: '0.5px solid var(--color-border-tertiary)',
-            padding: '1.5rem',
-            borderRadius: 'var(--border-radius-lg)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1.5rem'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Zap size={16} color="var(--color-text-info)" />
-              <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Thèmes graphiques</h3>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {themes.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => onUpdateTheme(t.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px',
-                    borderRadius: 'var(--border-radius-md)',
-                    border: '0.5px solid var(--color-border-tertiary)',
-                    background: theme === t.id ? `var(--c-${t.color}-50)` : 'var(--color-background-primary)',
-                    color: theme === t.id ? `var(--c-${t.color}-800)` : 'var(--color-text-secondary)',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{
-                      padding: '6px',
-                      borderRadius: '6px',
-                      background: theme === t.id ? '#ffffff' : 'var(--color-background-secondary)',
-                      display: 'flex'
-                    }}>
-                      <t.icon size={14} />
-                    </div>
-                    <span style={{ fontSize: '15px', fontWeight: 600 }}>{t.name}</span>
-                  </div>
-                  {theme === t.id && <CheckCircle size={14} color={`var(--c-${t.color}-600)`} />}
-                </button>
-              ))}
-            </div>
+          {/* Rendu unifié : plus de thèmes par formulaire */}
+          <div style={{ background: 'var(--color-background-info)', border: '1px solid var(--color-border-tertiary)', padding: '1.25rem', borderRadius: 'var(--border-radius-lg)', color: 'var(--color-text-info)', fontSize: '16px', lineHeight: 1.6 }}>
+            Tous vos formulaires utilisent le même design, propre et lisible sur mobile. Vous pouvez personnaliser la couleur principale ci-dessous.
           </div>
 
           {/* Design & Style Module */}
@@ -301,38 +256,12 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Monitor size={16} color="var(--color-text-info)" />
-              <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Design & Style</h3>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-primary)' }}>Design & Style</h3>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Police de caractères</label>
-                <select
-                  value={style.fontFamily}
-                  onChange={(e) => onUpdateStyle({ fontFamily: e.target.value })}
-                  style={{ width: '100%', padding: '10px', fontSize: '15px', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
-                >
-                  {FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Taille du texte</label>
-                <input
-                  type="range"
-                  min="14"
-                  max="20"
-                  value={parseInt(style.fontSize || '16px', 10)}
-                  onChange={(e) => onUpdateStyle({ fontSize: `${e.target.value}px` })}
-                  style={{ width: '100%', accentColor: style.primaryColor }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
-                  <span>14 px</span><span>{style.fontSize || '16px'}</span><span>20 px</span>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Couleur primaire</label>
+                <label style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Couleur primaire</label>
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <input
                     type="color"
@@ -344,24 +273,13 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
                     type="text"
                     value={style.primaryColor}
                     onChange={(e) => onUpdateStyle({ primaryColor: e.target.value })}
-                    style={{ flex: 1, padding: '10px', fontSize: '15px', fontFamily: 'monospace', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
+                    style={{ flex: 1, padding: '10px', fontSize: '16px', fontFamily: 'monospace', background: 'var(--color-background-secondary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: '8px', outline: 'none' }}
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', color: 'var(--color-text-secondary)', fontSize: '14px' }}>
-                  Fond de page
-                  <input type="color" value={style.backgroundColor || '#ffffff'} onChange={(e) => onUpdateStyle({ backgroundColor: e.target.value })} aria-label="Couleur du fond de page" />
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', color: 'var(--color-text-secondary)', fontSize: '14px' }}>
-                  Couleur du texte
-                  <input type="color" value={style.textColor || '#172033'} onChange={(e) => onUpdateStyle({ textColor: e.target.value })} aria-label="Couleur du texte" />
-                </label>
-              </div>
-
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Arrondi des bords</label>
+                <label style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Arrondi des bords</label>
                 <input
                   type="range"
                   min="0"
@@ -370,7 +288,7 @@ export default function IntroEditor({ form, onUpdateIntro, onUpdateTheme, onUpda
                   onChange={(e) => onUpdateStyle({ borderRadius: `${e.target.value}px` })}
                   style={{ width: '100%', accentColor: style.primaryColor }}
                 />
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--color-text-tertiary)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
                   <span>Carré</span>
                   <span>{style.borderRadius}</span>
                   <span>Arrondi</span>

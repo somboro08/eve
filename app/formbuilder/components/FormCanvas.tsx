@@ -97,7 +97,7 @@ function SortableField({ field, isSelected, onSelect, onUpdate, onDelete }: any)
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {field.type !== 'divider' && field.type !== 'section' && (
-            <label style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>
+            <label style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>
               {field.label} {field.required && <span style={{ color: 'var(--color-text-danger)' }}>*</span>}
             </label>
           )}
@@ -112,7 +112,7 @@ function SortableField({ field, isSelected, onSelect, onUpdate, onDelete }: any)
               padding: '10px 14px', 
               background: 'var(--color-background-secondary)', 
               borderRadius: 'var(--border-radius-md)', 
-              fontSize: '14px', 
+              fontSize: '16px',
               color: 'var(--color-text-tertiary)',
               border: 'none'
             }}>
@@ -192,7 +192,7 @@ export default function FormCanvas({
             <div style={{ padding: '6px', background: 'var(--color-background-info)', borderRadius: '6px', display: 'flex' }}>
               <FileText size={16} color="var(--color-text-info)" />
             </div>
-            <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-info)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-info)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Étape {activeStepIdx + 1} sur {form.sections.length}
             </div>
           </div>
@@ -219,7 +219,7 @@ export default function FormCanvas({
           />
           <textarea 
             style={{ 
-              fontSize: '15px', 
+              fontSize: '16px',
               color: 'var(--color-text-secondary)', 
               width: '100%', 
               background: 'transparent', 
@@ -276,7 +276,7 @@ export default function FormCanvas({
                     background: 'var(--color-background-secondary)'
                   }}>
                     <Zap size={32} color="var(--color-text-tertiary)" strokeWidth={1} />
-                    <p style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>Déposez des composants ici pour commencer</p>
+                    <p style={{ fontSize: '16px', color: 'var(--color-text-tertiary)' }}>Déposez des composants ici pour commencer</p>
                   </div>
                 )}
               </div>
@@ -293,7 +293,7 @@ export default function FormCanvas({
               alignItems: 'center', 
               gap: '8px', 
               padding: '10px 20px', 
-              fontSize: '13px', 
+              fontSize: '15px',
               fontWeight: 500, 
               color: 'var(--color-text-secondary)', 
               background: 'transparent', 
@@ -313,7 +313,7 @@ export default function FormCanvas({
               gap: '8px', 
               padding: '10px 24px', 
               borderRadius: 'var(--border-radius-md)', 
-              fontSize: '13px', 
+              fontSize: '15px',
               fontWeight: 500, 
               background: activeStepIdx === form.sections.length - 1 ? 'var(--c-teal-600)' : 'var(--color-text-info)', 
               color: '#ffffff',

@@ -73,13 +73,13 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
 
   const InputModule = ({ label, value, onChange, type = "text", placeholder = "" }: any) => (
     <div className="space-y-2">
-      <label className="text-[13px] font-mono font-bold uppercase tracking-widest text-text-tertiary">{label}</label>
+      <label className="text-[15px] font-mono font-bold text-text-tertiary">{label}</label>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-[#11111a] border border-[#2a2a35] rounded-sm py-2.5 px-4 text-[14px] font-mono text-text-primary focus:border-accent-cyan outline-none transition-colors placeholder:text-[#2a2a35]"
+        className="w-full bg-[#11111a] border border-[#2a2a35] rounded-sm py-2.5 px-4 text-[16px] font-mono text-text-primary focus:border-accent-cyan outline-none transition-colors placeholder:text-[#2a2a35]"
       />
     </div>
   );
@@ -87,8 +87,8 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
   const ToggleModule = ({ label, checked, onChange, sublabel }: any) => (
     <div className="flex items-center justify-between p-4 border border-[#2a2a35] bg-[#11111a]/30 rounded-sm group hover:border-[#404054] transition-all">
       <div>
-        <div className="text-[13px] font-mono font-bold uppercase tracking-widest text-text-primary">{label}</div>
-        {sublabel && <div className="text-[14px] font-mono text-text-tertiary uppercase mt-1">{sublabel}</div>}
+        <div className="text-[15px] font-mono font-bold text-text-primary">{label}</div>
+        {sublabel && <div className="text-[16px] font-mono text-text-tertiary uppercase mt-1">{sublabel}</div>}
       </div>
       <button
         onClick={() => onChange(!checked)}
@@ -106,7 +106,7 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
         <div className="p-8">
           <div className="flex items-center gap-3 mb-10">
             <Settings className="w-4 h-4 text-accent-cyan" />
-            <h3 className="text-[14px] font-black uppercase tracking-[0.3em] text-text-primary">Sys_Preferences</h3>
+            <h3 className="text-[16px] font-bold text-text-primary">Sys_Preferences</h3>
           </div>
           <nav className="space-y-1">
             {sections.map((section) => {
@@ -124,7 +124,7 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 mr-4" />
-                  <span className="flex-1 text-left text-[12px] font-bold uppercase tracking-widest">{section.label}</span>
+                  <span className="flex-1 text-left text-[14px] font-bold ">{section.label}</span>
                   {isActive && (
                     <div className="w-1 h-3 bg-accent-cyan shadow-[0_0_8px_#00b4ff]"></div>
                   )}
@@ -149,20 +149,20 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
                   <Activity className="w-5 h-5 text-accent-cyan" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold uppercase tracking-[0.2em] text-text-primary">Kernel_Identity</h2>
-                  <p className="text-[12px] font-mono text-text-tertiary uppercase tracking-widest mt-1">Global_Deployment_Parameters</p>
+                  <h2 className="text-xl font-semibold text-text-primary">Kernel_Identity</h2>
+                  <p className="text-[14px] font-mono text-text-tertiary mt-1">Global_Deployment_Parameters</p>
                 </div>
               </div>
 
               <div className="grid gap-8">
                 <InputModule label="Node_Title" value={form.title} onChange={(val: string) => onUpdateForm({ title: val })} />
                 <div className="space-y-2">
-                  <label className="text-[13px] font-mono font-bold uppercase tracking-widest text-text-tertiary">Log_Description</label>
+                  <label className="text-[15px] font-mono font-bold text-text-tertiary">Log_Description</label>
                   <textarea
                     value={form.description}
                     onChange={(e) => onUpdateForm({ description: e.target.value })}
                     rows={4}
-                    className="w-full bg-[#11111a] border border-[#2a2a35] rounded-sm py-3 px-4 text-[14px] font-mono text-text-primary focus:border-accent-cyan outline-none transition-colors resize-none placeholder:text-[#2a2a35]"
+                    className="w-full bg-[#11111a] border border-[#2a2a35] rounded-sm py-3 px-4 text-[16px] font-mono text-text-primary focus:border-accent-cyan outline-none transition-colors resize-none placeholder:text-[#2a2a35]"
                   />
                 </div>
 
@@ -173,7 +173,7 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
 
                 <div className="p-6 border border-dashed border-[#2a2a35] rounded-sm bg-[#11111a]/20 flex flex-col items-center justify-center gap-4 group hover:border-accent-purple/50 transition-all cursor-pointer">
                    <Upload className="w-6 h-6 text-text-tertiary group-hover:text-accent-purple animate-pulse" />
-                   <div className="text-[12px] font-bold uppercase tracking-widest text-text-tertiary group-hover:text-text-primary">Upload_Entity_Logo // Drag_Drop</div>
+                   <div className="text-[14px] font-bold text-text-tertiary group-hover:text-text-primary">Upload_Entity_Logo // Drag_Drop</div>
                    <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
                 </div>
               </div>
@@ -187,8 +187,8 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
                   <Palette className="w-5 h-5 text-accent-purple" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold uppercase tracking-[0.2em] text-text-primary">Visual_Interface</h2>
-                  <p className="text-[12px] font-mono text-text-tertiary uppercase tracking-widest mt-1">UX_Kernel_Modification</p>
+                  <h2 className="text-xl font-semibold text-text-primary">Visual_Interface</h2>
+                  <p className="text-[14px] font-mono text-text-tertiary mt-1">UX_Kernel_Modification</p>
                 </div>
               </div>
 
@@ -204,7 +204,7 @@ export default function FormSettings({ form, onUpdateForm, onStyleChange }: Form
           {activeSection === 'notifications' && (
             <div className="space-y-10 animate-in fade-in slide-in-from-bottom-2 duration-500 text-center py-20">
                <Bell className="w-12 h-12 text-accent-orange mx-auto opacity-20" />
-               <div className="text-[13px] font-mono uppercase tracking-[0.4em] text-text-tertiary">Comms_Array_Offline // Encrypted_Channel_Required</div>
+               <div className="text-[15px] font-mono text-text-tertiary">Comms_Array_Offline // Encrypted_Channel_Required</div>
             </div>
           )}
 

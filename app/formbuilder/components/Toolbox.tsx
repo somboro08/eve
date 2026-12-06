@@ -69,8 +69,8 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--color-background-primary)' }}>
       {/* Header Module */}
       <div style={{ padding: '1.5rem', borderBottom: '0.5px solid var(--color-border-tertiary)' }}>
-        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '4px' }}>Composants</h3>
-        <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)' }}>Glissez ou cliquez pour ajouter</p>
+        <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '4px' }}>Composants</h3>
+        <p style={{ fontSize: '16px', color: 'var(--color-text-tertiary)' }}>Glissez ou cliquez pour ajouter</p>
       </div>
 
       {/* Search Module */}
@@ -85,7 +85,7 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
             style={{
               width: '100%',
               padding: '8px 12px 8px 36px',
-              fontSize: '15px',
+              fontSize: '16px',
               background: 'var(--color-background-secondary)',
               border: '0.5px solid var(--color-border-tertiary)',
               borderRadius: 'var(--border-radius-md)',
@@ -110,7 +110,7 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
               gap: '6px',
               padding: '6px',
               borderRadius: '6px',
-              fontSize: '15px',
+              fontSize: '16px',
               fontWeight: 600,
               cursor: 'pointer',
               border: 'none',
@@ -158,8 +158,8 @@ export default function Toolbox({ onAddField }: ToolboxProps) {
               {getIcon(item.icon, item.color || 'purple')}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)' }}>{item.label}</div>
-              <div style={{ fontSize: '15px', color: 'var(--color-text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
+              <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-primary)' }}>{item.label}</div>
+              <div style={{ fontSize: '16px', color: 'var(--color-text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
             </div>
           </button>
         ))}

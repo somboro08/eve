@@ -185,7 +185,7 @@ export default function FormDashboardPage() {
       <div style={{ minHeight: '100vh', background: 'var(--color-background-tertiary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
           <div style={{ width: '40px', height: '40px', border: '3px solid var(--c-purple-600)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-          <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Chargement du tableau de bord...</p>
+          <p style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-secondary)' }}>Chargement du tableau de bord...</p>
           <style jsx>{`
             @keyframes spin {
               0% { transform: rotate(0deg); }
@@ -208,7 +208,7 @@ export default function FormDashboardPage() {
           <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>{errorMessage}</p>
           <Link
             href="/forms"
-            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '10px 20px', background: 'var(--color-background-info)', color: 'var(--color-text-info)', borderRadius: 'var(--border-radius-md)', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '10px 20px', background: 'var(--color-background-info)', color: 'var(--color-text-info)', borderRadius: 'var(--border-radius-md)', textDecoration: 'none', fontSize: '16px', fontWeight: 500 }}
           >
             <ArrowLeft size={16} style={{ marginRight: '8px' }} />
             Retour aux formulaires
@@ -225,7 +225,7 @@ export default function FormDashboardPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2.5rem' }}>
           <Link
             href="/forms"
-            style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--color-text-secondary)', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}
+            style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--color-text-secondary)', textDecoration: 'none', fontSize: '16px', fontWeight: 500 }}
           >
             <ArrowLeft size={16} style={{ marginRight: '8px' }} />
             Retour aux formulaires
@@ -234,7 +234,7 @@ export default function FormDashboardPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <button
               onClick={handleCopyLink}
-              style={{ display: 'inline-flex', alignItems: 'center', padding: '8px 14px', fontSize: '13px', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', background: 'var(--color-background-primary)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}
+              style={{ display: 'inline-flex', alignItems: 'center', padding: '8px 14px', fontSize: '15px', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', background: 'var(--color-background-primary)', color: 'var(--color-text-secondary)', cursor: 'pointer' }}
             >
               {copiedLink ? (
                 <>
@@ -251,7 +251,7 @@ export default function FormDashboardPage() {
             <Link
               href={`/f/${formId}`}
               target="_blank"
-              style={{ display: 'inline-flex', alignItems: 'center', padding: '8px 14px', fontSize: '13px', background: 'var(--c-purple-600)', color: '#ffffff', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', padding: '8px 14px', fontSize: '15px', background: 'var(--c-purple-600)', color: '#ffffff', borderRadius: 'var(--border-radius-md)', textDecoration: 'none' }}
             >
               <ExternalLink size={14} style={{ marginRight: '8px' }} />
               Voir le formulaire
@@ -270,11 +270,11 @@ export default function FormDashboardPage() {
                 <h1 style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)', margin: 0 }}>{formConfig?.title}</h1>
               </div>
               {formConfig?.description && (
-                <p style={{ color: 'var(--color-text-secondary)', fontSize: '15px', lineHeight: '1.6', marginLeft: '60px' }}>{formConfig.description}</p>
+                <p style={{ color: 'var(--color-text-secondary)', fontSize: '16px', lineHeight: '1.6', marginLeft: '60px' }}>{formConfig.description}</p>
               )}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ padding: '6px 12px', borderRadius: 'var(--border-radius-md)', fontSize: '12px', fontWeight: 500, ...getStatusStyle(formConfig?.status || 'draft') }}>
+              <span style={{ padding: '6px 12px', borderRadius: 'var(--border-radius-md)', fontSize: '14px', fontWeight: 500, ...getStatusStyle(formConfig?.status || 'draft') }}>
                 {getStatusLabel(formConfig?.status || 'draft')}
               </span>
             </div>
@@ -285,18 +285,18 @@ export default function FormDashboardPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2.5rem' }}>
           <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>Total réponses</p>
+              <p style={{ fontSize: '16px', color: 'var(--color-text-secondary)' }}>Total réponses</p>
               <Users size={18} color="var(--c-purple-600)" />
             </div>
             <p style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{totalResponses}</p>
-            <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '4px' }}>
+            <p style={{ fontSize: '14px', color: 'var(--color-text-tertiary)', marginTop: '4px' }}>
               +{lastWeekResponses} cette semaine
             </p>
           </div>
 
           <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>Répondants uniques</p>
+              <p style={{ fontSize: '16px', color: 'var(--color-text-secondary)' }}>Répondants uniques</p>
               <Users size={18} color="var(--c-teal-600)" />
             </div>
             <p style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>{uniqueRespondents}</p>
@@ -304,7 +304,7 @@ export default function FormDashboardPage() {
 
           <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>Taux de complétion</p>
+              <p style={{ fontSize: '16px', color: 'var(--color-text-secondary)' }}>Taux de complétion</p>
               <TrendingUp size={18} color="var(--c-coral-600)" />
             </div>
             <p style={{ fontSize: '24px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
@@ -314,10 +314,10 @@ export default function FormDashboardPage() {
 
           <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>Dernière réponse</p>
+              <p style={{ fontSize: '16px', color: 'var(--color-text-secondary)' }}>Dernière réponse</p>
               <Clock size={18} color="var(--c-pink-600)" />
             </div>
-            <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
+            <p style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
               {responses.length > 0
                 ? new Date(responses[0].createdAt).toLocaleDateString('fr-FR')
                 : 'Aucune réponse'
@@ -331,7 +331,7 @@ export default function FormDashboardPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
             {/* Évolution des réponses */}
             <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Évolution des réponses</h3>
+              <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Évolution des réponses</h3>
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" />
@@ -349,7 +349,7 @@ export default function FormDashboardPage() {
 
             {/* Distribution des réponses */}
             <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Distribution des réponses</h3>
+              <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Distribution des réponses</h3>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" />
@@ -370,17 +370,17 @@ export default function FormDashboardPage() {
         {/* Analyse des questions */}
         {responses.length > 0 && questionStats && questionStats.length > 0 && (
           <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', padding: '1.5rem', marginBottom: '2.5rem' }}>
-            <h3 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Analyse des questions</h3>
+            <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '1rem' }}>Analyse des questions</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {questionStats.map((stat, index) => (
                 <div key={stat.fieldId} style={{ paddingBottom: '1rem', borderBottom: index < questionStats.length - 1 ? '0.5px solid var(--color-border-tertiary)' : 'none' }}>
-                  <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '8px' }}>{stat.label}</p>
+                  <p style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', marginBottom: '8px' }}>{stat.label}</p>
                   {(stat.type === 'select' || stat.type === 'radio' || stat.type === 'checkbox') ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {Object.entries(stat.answers).map(([answer, count]: [string, number], i) => (
                         <div key={answer} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <div style={{ flex: 1 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '4px' }}>
                               <span style={{ color: 'var(--color-text-secondary)' }}>{answer}</span>
                               <span style={{ color: 'var(--color-text-primary)', fontWeight: 500 }}>
                                 {Math.round((count / stat.total) * 100)}%
@@ -392,12 +392,12 @@ export default function FormDashboardPage() {
                               />
                             </div>
                           </div>
-                          <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', width: '32px', textAlign: 'right' }}>{count}</span>
+                          <span style={{ fontSize: '14px', color: 'var(--color-text-tertiary)', width: '32px', textAlign: 'right' }}>{count}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                    <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>
                       {stat.total} réponse{stat.total > 1 ? 's' : ''}
                     </p>
                   )}
@@ -410,7 +410,7 @@ export default function FormDashboardPage() {
         {/* Liste des réponses détaillées */}
         <div style={{ background: 'var(--color-background-primary)', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)', overflow: 'hidden' }}>
           <div style={{ padding: '1rem 1.5rem', borderBottom: '0.5px solid var(--color-border-tertiary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h3 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
               Réponses détaillées ({responses.length})
             </h3>
             <button style={{ padding: '8px', background: 'transparent', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
@@ -429,7 +429,7 @@ export default function FormDashboardPage() {
               </p>
               <button
                 onClick={handleCopyLink}
-                style={{ display: 'inline-flex', alignItems: 'center', padding: '10px 20px', background: 'var(--c-purple-600)', color: '#ffffff', borderRadius: 'var(--border-radius-md)', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
+                style={{ display: 'inline-flex', alignItems: 'center', padding: '10px 20px', background: 'var(--c-purple-600)', color: '#ffffff', borderRadius: 'var(--border-radius-md)', border: 'none', cursor: 'pointer', fontSize: '16px', fontWeight: 500 }}
               >
                 <Copy size={16} style={{ marginRight: '8px' }} />
                 Copier le lien du formulaire
@@ -447,12 +447,12 @@ export default function FormDashboardPage() {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                       <Calendar size={16} color="var(--color-text-tertiary)" />
-                      <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                      <span style={{ fontSize: '15px', color: 'var(--color-text-secondary)' }}>
                         {new Date(response.createdAt).toLocaleString('fr-FR')}
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                      <span style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>
                         {Object.keys(response.answers).length} champ(s)
                       </span>
                       {expandedResponse === response.id ? (
@@ -473,10 +473,10 @@ export default function FormDashboardPage() {
 
                           return (
                             <div key={fieldId} style={{ background: 'var(--color-background-secondary)', padding: '0.75rem', borderRadius: 'var(--border-radius-md)' }}>
-                              <p style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
+                              <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
                                 {field?.label || (fieldId === 'respondentEmail' ? 'E-mail du répondant' : fieldId)}
                               </p>
-                              <p style={{ fontSize: '13px', color: 'var(--color-text-primary)', wordBreak: 'break-word' }}>
+                              <p style={{ fontSize: '15px', color: 'var(--color-text-primary)', wordBreak: 'break-word' }}>
                                 {answer && typeof answer === 'object' && !Array.isArray(answer) && answer.url ? (
                                   <a href={answer.url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-text-info)', textDecoration: 'underline' }}>{answer.name || 'Ouvrir le fichier'}</a>
                                 ) : typeof answer === 'boolean'

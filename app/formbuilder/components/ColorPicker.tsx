@@ -77,7 +77,7 @@ export default function ColorPicker({ color, onChange }: ColorPickerProps) {
               background: customColor
             }}
           ></div>
-          <span style={{ fontSize: '15px' }}>
+          <span style={{ fontSize: '16px' }}>
             {customColor.startsWith('var(') ? 'Thème' : customColor.toUpperCase()}
           </span>
         </div>
@@ -99,7 +99,7 @@ export default function ColorPicker({ color, onChange }: ColorPickerProps) {
         }}>
           {/* Preset Colors */}
           <div style={{ marginBottom: '1rem' }}>
-            <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Palette</div>
+            <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Palette</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(28px, 1fr))', gap: '8px' }}>
               {presetColors.map((presetColor) => (
                 <button
@@ -128,7 +128,7 @@ export default function ColorPicker({ color, onChange }: ColorPickerProps) {
 
           {/* Custom Color Selector */}
           <div>
-            <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Couleur personnalisée</div>
+            <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '8px' }}>Couleur personnalisée</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <input
                 type="color"
@@ -146,7 +146,7 @@ export default function ColorPicker({ color, onChange }: ColorPickerProps) {
                     onChange(newColor);
                   }
                 }}
-                style={{ flex: 1, padding: '8px 12px', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', fontSize: '15px', background: 'var(--color-background-secondary)', outline: 'none' }}
+                style={{ flex: 1, padding: '8px 12px', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-md)', fontSize: '16px', background: 'var(--color-background-secondary)', outline: 'none' }}
                 placeholder="#000000"
               />
             </div>

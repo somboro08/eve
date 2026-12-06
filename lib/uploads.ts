@@ -61,9 +61,10 @@ export async function storePublicUpload(
   }
 
   const filename = `${randomUUID()}${extension}`;
-  const uploadDir = path.join(process.cwd(), "public", "uploads");
+  const persistentUploadDir = process.env.UPLOADS_DIR;
+  const uploadDir = persistentUploadDir || path.join(process.cwd(), "public", "uploads");
   await mkdir(uploadDir, { recursive: true });
   await writeFile(path.join(uploadDir, filename), bytes, { flag: "wx" });
 
-  return { ok: true, url: `/uploads/${filename}` };
+  return { ok: true, url: persistentUploadDir ? `/api/uploads/${filename}` : `/uploads/${filename}` };
 }

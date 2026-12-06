@@ -217,7 +217,7 @@ export default function SurveyFormBuilderPage() {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-white font-roboto">
         <div className="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="text-sm font-light text-gray-400 tracking-tight">Chargement du sondage...</p>
+        <p className="text-sm font-normal text-gray-400 tracking-tight">Chargement du sondage...</p>
       </div>
     );
   }
@@ -236,7 +236,7 @@ export default function SurveyFormBuilderPage() {
             </div>
             <div>
               <h1 className="text-sm font-normal text-gray-900 tracking-tight leading-none mb-1">Constructeur de Sondage</h1>
-              <span className="text-xs font-light text-gray-400 tracking-tight truncate max-w-[200px] block">{form.title}</span>
+              <span className="text-xs font-normal text-gray-400 tracking-tight truncate max-w-[200px] block">{form.title}</span>
             </div>
           </div>
 
@@ -250,7 +250,7 @@ export default function SurveyFormBuilderPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-light tracking-tight transition-all ${
+                className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-normal tracking-tight transition-all ${
                   activeTab === tab.id 
                     ? `bg-white text-blue-600 shadow-sm shadow-blue-50 border border-gray-100` 
                     : 'text-gray-400 hover:text-gray-600'
@@ -264,7 +264,7 @@ export default function SurveyFormBuilderPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden lg:flex items-center gap-2 mr-6 text-[10px] font-bold text-gray-300 uppercase tracking-widest">
+          <div className="hidden lg:flex items-center gap-2 mr-6 text-[12px] font-bold text-gray-300 ">
             <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
             Système Opérationnel
           </div>
@@ -308,7 +308,7 @@ export default function SurveyFormBuilderPage() {
                 <div className="mb-10 flex items-center justify-center gap-1 bg-white border border-gray-50 p-1.5 rounded-2xl shadow-sm shadow-gray-50 w-fit mx-auto">
                   <button
                     onClick={() => setActiveStepIdx(-1)}
-                    className={`px-5 py-2.5 rounded-xl text-xs font-light tracking-tight transition-all flex items-center gap-3 border ${
+                    className={`px-5 py-2.5 rounded-xl text-xs font-normal tracking-tight transition-all flex items-center gap-3 border ${
                       activeStepIdx === -1 
                         ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm shadow-indigo-100' 
                         : 'border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50'
@@ -324,7 +324,7 @@ export default function SurveyFormBuilderPage() {
                     <button
                       key={section.id}
                       onClick={() => setActiveStepIdx(idx)}
-                      className={`px-5 py-2.5 rounded-xl text-xs font-light tracking-tight transition-all flex items-center gap-3 border ${
+                      className={`px-5 py-2.5 rounded-xl text-xs font-normal tracking-tight transition-all flex items-center gap-3 border ${
                         activeStepIdx === idx 
                           ? 'bg-blue-600 text-white border-blue-700 shadow-sm shadow-blue-100' 
                           : 'border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50'
@@ -363,7 +363,7 @@ export default function SurveyFormBuilderPage() {
 
           {activeTab === 'preview' && (
             <div className="h-full overflow-y-auto p-12 flex justify-center bg-gray-50/50">
-               <div className="w-full max-w-2xl border border-gray-100 bg-white p-12 rounded-[2rem] shadow-sm">
+               <div className="w-full max-w-2xl border border-gray-100 bg-white p-12 rounded-2xl shadow-sm">
                   <FormPreview form={form} viewport={viewport} />
                </div>
             </div>
@@ -383,15 +383,15 @@ export default function SurveyFormBuilderPage() {
                 <Zap className="w-12 h-12 stroke-[1px]" />
               </div>
               <div className="text-center">
-                <h3 className="text-lg font-light text-gray-900 mb-1">Éditeur de Logique</h3>
-                <p className="text-xs text-gray-400 font-light">Le module de séquençage sera disponible dans la version 2.1.</p>
+                <h3 className="text-lg font-normal text-gray-900 mb-1">Éditeur de Logique</h3>
+                <p className="text-xs text-gray-400 font-normal">Le module de séquençage sera disponible dans la version 2.1.</p>
               </div>
             </div>
           )}
         </main>
 
         {selectedField && activeTab === 'edit' && activeStepIdx !== -1 && (
-          <aside className="w-96 border-l border-gray-50 bg-white z-20 overflow-y-auto shadow-2xl shadow-gray-100">
+          <aside className="w-96 border-l border-gray-50 bg-white z-20 overflow-y-auto shadow-lg shadow-gray-100">
             <FieldConfigPanel
               field={selectedField}
               allFields={form.sections.flatMap(s => s.fields)}

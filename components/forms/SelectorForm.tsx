@@ -159,7 +159,7 @@ export default function SelectorForm({ onSelect, initialFocus = false, placehold
               </div>
               <p className="mt-1 text-xs text-gray-400">
                 {form._count?.responses || 0} réponses{' '}
-                {form.createdAt && <span className="text-[10px] capitalize">{new Date(form.createdAt).toLocaleDateString('fr-FR')}</span>}
+                {form.createdAt && <span className="text-[12px] capitalize">{new Date(form.createdAt).toLocaleDateString('fr-FR')}</span>}
               </p>
             </div>
           ))}

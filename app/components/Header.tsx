@@ -17,7 +17,6 @@ import {
   CreditCard,
   BarChart3,
   Bell,
-  Sparkles,
   MessageSquare
 } from "lucide-react";
 import AuthButtons from "./AuthButtons";
@@ -97,20 +96,8 @@ const Header = () => {
       <div className="w-full max-w-[1200px] mx-auto px-3 sm:px-6 flex items-center justify-between" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
-          <NextLink href="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}>
-            <div style={{
-              padding: '6px',
-              background: 'var(--color-text-info)',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <Sparkles size={18} color="#ffffff" />
-            </div>
-            <span style={{ fontSize: '17px', fontWeight: 500, color: 'var(--color-text-primary)', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
-              Eventflow <span style={{ color: 'var(--color-text-info)' }}>pro</span>
-            </span>
+          <NextLink href="/" aria-label="EventFlow Pro, accueil" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+            <img src="/eventflow6.svg" alt="EventFlow Pro" style={{ display: 'block', width: '68px', height: '32px', objectFit: 'contain' }} />
           </NextLink>
 
           <nav style={{ alignItems: 'center', gap: '8px' }} className="hidden lg:flex">

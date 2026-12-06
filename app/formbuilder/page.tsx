@@ -21,12 +21,77 @@ import {
   Zap,
   FileText,
   Sparkles,
-  Link as LinkIcon,
+  Link2 as LinkIcon,
   CheckCircle,
   Plus,
+  X,
+  CalendarDays,
+  ClipboardList,
+  Briefcase,
+  MessageCircle,
 } from 'lucide-react';
 
 type TabType = 'edit' | 'preview' | 'settings';
+type StarterId = 'event' | 'survey' | 'application' | 'contact' | 'blank';
+
+const starterOptions = [
+  { id: 'event', title: 'Inscription à un événement', description: 'Coordonnées, contact et choix de billet.', icon: CalendarDays, tint: 'bg-violet-50 text-violet-700' },
+  { id: 'survey', title: 'Enquête de satisfaction', description: 'Note, recommandation et commentaire.', icon: ClipboardList, tint: 'bg-sky-50 text-sky-700' },
+  { id: 'application', title: 'Candidature', description: 'Profil, coordonnées et motivation.', icon: Briefcase, tint: 'bg-amber-50 text-amber-700' },
+  { id: 'contact', title: 'Formulaire de contact', description: 'Nom, adresse e-mail et message.', icon: MessageCircle, tint: 'bg-emerald-50 text-emerald-700' },
+  { id: 'blank', title: 'Partir de zéro', description: 'Un canevas vide à construire comme vous le souhaitez.', icon: Plus, tint: 'bg-slate-100 text-slate-700' },
+] as const;
+
+const starterFields: Record<Exclude<StarterId, 'blank'>, Pick<FormField, 'type' | 'label' | 'required' | 'placeholder' | 'options'>[]> = {
+  event: [
+    { type: 'text', label: 'Nom complet', required: true, placeholder: 'Ex. Amina Sèhou', options: undefined },
+    { type: 'email', label: 'Adresse e-mail', required: true, placeholder: 'vous@exemple.com', options: undefined },
+    { type: 'phone', label: 'Téléphone', required: false, placeholder: '+229 00 00 00 00', options: undefined },
+    { type: 'radio', label: 'Type de billet', required: true, placeholder: '', options: [{ label: 'Standard', value: 'standard' }, { label: 'VIP', value: 'vip' }] },
+  ],
+  survey: [
+    { type: 'rating', label: 'Comment évaluez-vous votre expérience ?', required: true, placeholder: '', options: undefined },
+    { type: 'radio', label: 'Recommanderiez-vous cet événement ?', required: true, placeholder: '', options: [{ label: 'Oui', value: 'oui' }, { label: 'Non', value: 'non' }] },
+    { type: 'textarea', label: 'Que pouvons-nous améliorer ?', required: false, placeholder: 'Votre avis nous aide à progresser…', options: undefined },
+  ],
+  application: [
+    { type: 'text', label: 'Nom complet', required: true, placeholder: 'Votre prénom et votre nom', options: undefined },
+    { type: 'email', label: 'Adresse e-mail', required: true, placeholder: 'vous@exemple.com', options: undefined },
+    { type: 'text', label: 'Poste ou domaine recherché', required: true, placeholder: 'Ex. Chargé·e de projet', options: undefined },
+    { type: 'textarea', label: 'Présentez votre motivation', required: true, placeholder: 'Quelques lignes suffisent…', options: undefined },
+  ],
+  contact: [
+    { type: 'text', label: 'Nom complet', required: true, placeholder: 'Votre nom', options: undefined },
+    { type: 'email', label: 'Adresse e-mail', required: true, placeholder: 'vous@exemple.com', options: undefined },
+    { type: 'text', label: 'Objet de votre demande', required: true, placeholder: 'Comment pouvons-nous vous aider ?', options: undefined },
+    { type: 'textarea', label: 'Votre message', required: true, placeholder: 'Écrivez votre message ici…', options: undefined },
+  ],
+};
+
+function createStarterConfig(starterId: StarterId): FormConfig {
+  const now = new Date().toISOString();
+  const option = starterOptions.find((item) => item.id === starterId)!;
+  const type = starterId === 'blank' ? 'contact' : starterId;
+  const fields = starterId === 'blank' ? [] : starterFields[starterId].map((preset, index): FormField => {
+    const id = `field_${Date.now()}_${index}`;
+    const name = preset.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return { ...preset, id, name, position: { x: 0, y: index, width: 12, order: index } };
+  });
+
+  return {
+    ...initialFormConfig,
+    id: `form_${Date.now()}`,
+    title: starterId === 'blank' ? 'Formulaire sans titre' : option.title,
+    type,
+    header: [{ id: `header_${Date.now()}`, type: 'title', content: starterId === 'blank' ? 'Titre du formulaire' : option.title, style: { textAlign: 'left', fontWeight: 'bold' } }],
+    intro: { ...initialFormConfig.intro, images: [], title: starterId === 'blank' ? 'Bienvenue' : option.title, description: option.description, content: undefined },
+    sections: [{ id: `section_${Date.now()}`, title: 'Questions', description: 'Les champs avec * sont obligatoires.', fields, collapsed: false }],
+    style: { ...initialFormConfig.style },
+    created: now,
+    updated: now,
+    status: 'draft',
+  };
+}
 
 function FormBuilderContent() {
   const searchParams = useSearchParams();
@@ -39,6 +104,8 @@ function FormBuilderContent() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeStepIdx, setActiveStepIdx] = useState(-1);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [showTemplatePicker, setShowTemplatePicker] = useState(!formId);
 
   useEffect(() => {
     async function loadForm() {
@@ -141,14 +208,23 @@ function FormBuilderContent() {
 
   const handleAddField = (fieldType: FieldType) => {
     if (activeStepIdx === -1) return;
+    const labels: Partial<Record<FieldType, string>> = {
+      text: 'Texte court', textarea: 'Texte long', email: 'Adresse e-mail', phone: 'Téléphone', url: 'Lien',
+      number: 'Nombre', address: 'Adresse', date: 'Date', time: 'Heure', datetime: 'Date et heure',
+      select: 'Menu déroulant', radio: 'Choix unique', checkbox: 'Choix multiples', file: 'Fichier à joindre',
+      image: 'Image à joindre', signature: 'Signature', rating: 'Note', scale: 'Échelle', section: 'Titre de section', divider: 'Séparateur',
+    };
+    const id = `field_${Date.now()}`;
+    const currentFields = form.sections[activeStepIdx]?.fields ?? [];
     const newField: FormField = {
-      id: `field_${Date.now()}`,
+      id,
       type: fieldType,
-      label: `Nouveau champ ${fieldType}`,
-      name: `field_${Date.now()}`,
-      placeholder: 'Entrez une valeur...',
-      required: false,
-      position: { x: 0, y: 0, width: 12, order: form.sections[activeStepIdx].fields.length }
+      label: labels[fieldType] || 'Nouvelle question',
+      name: id,
+      placeholder: fieldType === 'email' ? 'vous@exemple.com' : 'Saisissez votre réponse…',
+      required: ['email', 'text', 'textarea'].includes(fieldType),
+      options: ['select', 'radio', 'checkbox'].includes(fieldType) ? [{ label: 'Option 1', value: 'option_1' }, { label: 'Option 2', value: 'option_2' }] : undefined,
+      position: { x: 0, y: currentFields.length, width: 12, order: currentFields.length }
     };
     setForm(prev => ({
       ...prev,
@@ -159,216 +235,142 @@ function FormBuilderContent() {
     setSelectedField(newField);
   };
 
+  const handleChooseStarter = (starterId: StarterId) => {
+    const nextForm = createStarterConfig(starterId);
+    setForm(nextForm);
+    setActiveStepIdx(0);
+    setSelectedField(null);
+    setActiveTab('edit');
+    setShowTemplatePicker(false);
+    setToolsOpen(starterId === 'blank');
+  };
+
   if (isLoading) return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      <p style={{ fontSize: '15px', color: 'var(--color-text-tertiary)' }}>Initialisation de l'éditeur...</p>
+      <p style={{ fontSize: '16px', color: 'var(--color-text-tertiary)' }}>Initialisation de l'éditeur...</p>
     </div>
   );
 
+  if (showTemplatePicker && !formId) return (
+    <main className="min-h-[calc(100vh-64px)] bg-background-secondary px-4 py-10 sm:px-6 sm:py-16">
+      <div className="mx-auto max-w-5xl">
+        <p className="mb-3 text-sm font-bold uppercase tracking-[0.16em] text-brand-700">Création rapide</p>
+        <h1 className="font-display text-3xl font-bold text-text-primary sm:text-4xl">Que voulez-vous créer ?</h1>
+        <p className="mt-3 max-w-2xl text-lg text-text-secondary">Choisissez un modèle prêt à l’emploi. Vous pourrez modifier chaque question, le style et les réglages avant de publier.</p>
+        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {starterOptions.map((starter) => (
+            <button key={starter.id} type="button" onClick={() => handleChooseStarter(starter.id)} className="group rounded-2xl border border-border-tertiary bg-background-primary p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+              <span className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ${starter.tint}`}><starter.icon size={23} aria-hidden /></span>
+              <span className="mt-4 block text-lg font-bold text-text-primary">{starter.title}</span>
+              <span className="mt-2 block min-h-12 text-base leading-6 text-text-secondary">{starter.description}</span>
+              <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-700">Utiliser ce modèle <Plus size={16} aria-hidden /></span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-7 text-sm text-text-tertiary">Tous les modèles commencent en brouillon : vos réponses ne sont pas encore publiques.</p>
+      </div>
+    </main>
+  );
+
+  const patchField = (id: string, up: Partial<FormField>) => {
+    setForm(prev => ({
+      ...prev,
+      sections: prev.sections.map(sec => ({
+        ...sec,
+        fields: sec.fields.map(f => (f.id === id ? { ...f, ...up } : f)),
+      })),
+    }));
+    setSelectedField(current => current?.id === id ? { ...current, ...up } : current);
+  };
+
+  const addStep = () => {
+    const section: FormSection = { id: `step_${Date.now()}`, title: `Étape ${form.sections.length + 1}`, description: '', fields: [], collapsed: false };
+    setForm(prev => ({ ...prev, sections: [...prev.sections, section] }));
+    setActiveStepIdx(form.sections.length);
+  };
+
+  const tabs = [
+    { id: 'edit', label: 'Édition', icon: Layers },
+    { id: 'preview', label: 'Aperçu', icon: Eye },
+    { id: 'settings', label: 'Logique', icon: Zap },
+  ] as const;
+
+  const canEditFields = activeTab === 'edit' && activeStepIdx !== -1;
+
   return (
-    <div className="formbuilder-shell" style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      {/* Header SEAMLESS */}
-      <header style={{
-        background: 'var(--color-background-primary)',
-        borderBottom: '0.5px solid var(--color-border-tertiary)',
-        padding: '0.75rem 1.5rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        zIndex: 30
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-          <button
-            onClick={() => router.back()}
-            style={{
-              padding: '8px',
-              background: 'transparent',
-              border: '0.5px solid var(--color-border-tertiary)',
-              borderRadius: 'var(--border-radius-md)',
-              cursor: 'pointer',
-              color: 'var(--color-text-secondary)'
-            }}
-          >
-            <ArrowLeft size={18} />
+    <div className="fb-shell formbuilder-shell">
+      <header className="fb-header">
+        <div className="fb-header__title">
+          <button type="button" className="fb-iconbtn" onClick={() => router.back()} aria-label="Retour" title="Retour">
+            <ArrowLeft size={22} aria-hidden />
           </button>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', paddingRight: '1.5rem', borderRight: '0.5px solid var(--color-border-tertiary)' }}>
-            <div style={{ padding: '8px', background: 'var(--color-background-info)', borderRadius: '8px', display: 'flex' }}>
-              <FileText size={18} color="var(--color-text-info)" />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', color: 'var(--color-text-tertiary)', fontWeight: 600, lineHeight: 1 }}>Formulaire</div>
-              <input
-                style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)', background: 'transparent', border: 'none', padding: 0, marginTop: '4px' }}
-                value={form.title}
-                onChange={(e) => setForm(prev => ({ ...prev, title: e.target.value }))}
-              />
-            </div>
+          <div className="fb-titlefield">
+            <span>Formulaire</span>
+            <input
+              aria-label="Titre du formulaire"
+              value={form.title}
+              onChange={(e) => setForm(prev => ({ ...prev, title: e.target.value }))}
+              placeholder="Titre du formulaire"
+            />
           </div>
-
-          <nav style={{ display: 'flex', gap: '4px', background: 'var(--color-background-secondary)', padding: '4px', borderRadius: 'var(--border-radius-md)' }}>
-            {[
-              { id: 'edit', label: 'Édition', icon: Layers },
-              { id: 'preview', label: 'Aperçu', icon: Eye },
-              { id: 'settings', label: 'Logique', icon: Zap },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '6px 16px',
-                  borderRadius: '6px',
-                  fontSize: '15px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: 'none',
-                  background: activeTab === tab.id ? 'var(--color-background-primary)' : 'transparent',
-                  color: activeTab === tab.id ? 'var(--color-text-info)' : 'var(--color-text-tertiary)',
-                  boxShadow: activeTab === tab.id ? '0 1px 2px rgba(0,0,0,0.05)' : 'none'
-                }}
-              >
-                <tab.icon size={14} strokeWidth={1.5} />
-                {tab.label}
-              </button>
-            ))}
-          </nav>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button
-            onClick={copyToClipboard}
-            style={{
-              padding: '8px 16px',
-              fontSize: '15px',
-              fontWeight: 600,
-              color: 'var(--color-text-secondary)',
-              background: 'transparent',
-              border: '0.5px solid var(--color-border-tertiary)',
-              borderRadius: 'var(--border-radius-md)',
-              cursor: 'pointer'
-            }}
-          >
-            Lien public
+        <div className="fb-header__actions">
+          <button type="button" className="fb-btn" onClick={copyToClipboard} title="Copier le lien public">
+            <LinkIcon size={20} aria-hidden /><span className="fb-hide-sm">Lien public</span>
           </button>
-
-          <button
-            onClick={handleSave}
-            disabled={isSaving}
-            style={{
-              padding: '8px 16px',
-              fontSize: '15px',
-              fontWeight: 600,
-              color: 'var(--color-text-info)',
-              background: 'var(--color-background-info)',
-              border: '0.5px solid var(--color-border-info)',
-              borderRadius: 'var(--border-radius-md)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
-          >
-            <Save size={14} /> {isSaving ? 'Enregistrement...' : 'Enregistrer'}
+          <button type="button" className="fb-btn" onClick={handleSave} disabled={isSaving} title="Enregistrer">
+            <Save size={20} aria-hidden /><span className="fb-hide-sm">{isSaving ? 'Enregistrement…' : 'Enregistrer'}</span>
           </button>
-
-          <button
-            onClick={handlePublish}
-            disabled={isSaving}
-            style={{
-              padding: '8px 20px',
-              fontSize: '15px',
-              fontWeight: 600,
-              color: '#ffffff',
-              background: 'var(--c-purple-600)',
-              border: 'none',
-              borderRadius: 'var(--border-radius-md)',
-              cursor: 'pointer'
-            }}
-          >
-            Publier ↗
+          <button type="button" className="fb-btn fb-btn--primary" onClick={handlePublish} disabled={isSaving}>
+            <Share2 size={20} aria-hidden /><span>Publier</span>
           </button>
         </div>
+
+        <nav className="fb-tabs" role="tablist" aria-label="Sections de l’éditeur">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => { setActiveTab(tab.id); setToolsOpen(false); }}
+            >
+              <tab.icon size={20} aria-hidden />
+              {tab.label}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-        {activeTab === 'edit' && activeStepIdx !== -1 && (
-          <aside style={{ width: '280px', borderRight: '0.5px solid var(--color-border-tertiary)', background: 'var(--color-background-primary)', overflowY: 'auto' }}>
-            <Toolbox onAddField={handleAddField} />
+      <div className="fb-body">
+        {canEditFields && toolsOpen && <button type="button" className="fb-backdrop" aria-label="Fermer" onClick={() => setToolsOpen(false)} />}
+        {canEditFields && (
+          <aside className="fb-aside fb-aside--tools" data-open={toolsOpen} aria-label="Types de questions">
+            <div className="fb-aside__head">
+              <strong>Ajouter une question</strong>
+              <button type="button" className="fb-iconbtn" onClick={() => setToolsOpen(false)} aria-label="Fermer"><X size={22} aria-hidden /></button>
+            </div>
+            <Toolbox onAddField={(type: FieldType) => { handleAddField(type); setToolsOpen(false); }} />
           </aside>
         )}
 
-        <main style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+        <main className="fb-main">
           {activeTab === 'edit' && (
-            <div style={{ height: '100%', overflowY: 'auto', padding: '3rem 2rem' }}>
-              <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-                {/* Step Navigator FLAT */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  background: 'var(--color-background-primary)',
-                  border: '0.5px solid var(--color-border-tertiary)',
-                  padding: '6px',
-                  borderRadius: 'var(--border-radius-lg)',
-                  width: 'fit-content',
-                  margin: '0 auto 4rem auto'
-                }}>
-                  <button
-                    onClick={() => setActiveStepIdx(-1)}
-                    style={{
-                      padding: '8px 20px',
-                      borderRadius: '8px',
-                      fontSize: '15px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      border: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      background: activeStepIdx === -1 ? 'var(--c-purple-600)' : 'transparent',
-                      color: activeStepIdx === -1 ? '#ffffff' : 'var(--color-text-secondary)'
-                    }}
-                  >
-                    <Sparkles size={14} /> Introduction
+            <div className="fb-scroll">
+              <div className="fb-content">
+                <div className="fb-steps" role="tablist" aria-label="Étapes du formulaire">
+                  <button type="button" role="tab" aria-selected={activeStepIdx === -1} onClick={() => setActiveStepIdx(-1)}>
+                    <Sparkles size={18} aria-hidden /> Introduction
                   </button>
-
-                  <div style={{ width: '0.5px', height: '16px', background: 'var(--color-border-tertiary)' }} />
-
                   {form.sections.map((section, idx) => (
-                    <button
-                      key={section.id}
-                      onClick={() => setActiveStepIdx(idx)}
-                      style={{
-                        padding: '8px 20px',
-                        borderRadius: '8px',
-                        fontSize: '15px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        border: 'none',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        background: activeStepIdx === idx ? 'var(--color-text-info)' : 'transparent',
-                        color: activeStepIdx === idx ? '#ffffff' : 'var(--color-text-secondary)'
-                      }}
-                    >
-                      <span style={{ opacity: 0.6 }}>{idx + 1}</span> {section.title}
+                    <button key={section.id} type="button" role="tab" aria-selected={activeStepIdx === idx} onClick={() => setActiveStepIdx(idx)}>
+                      <span className="fb-steps__num">{idx + 1}</span> {section.title}
                     </button>
                   ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const section: FormSection = { id: `step_${Date.now()}`, title: `Étape ${form.sections.length + 1}`, description: '', fields: [], collapsed: false };
-                      setForm(prev => ({ ...prev, sections: [...prev.sections, section] }));
-                      setActiveStepIdx(form.sections.length);
-                    }}
-                    aria-label="Ajouter une étape"
-                    title="Ajouter une étape"
-                    style={{ width: 40, height: 40, border: '1px dashed var(--color-border-primary)', borderRadius: 10, background: 'transparent', color: 'var(--color-text-info)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
-                  ><Plus size={18} /></button>
+                  <button type="button" className="fb-steps__add" onClick={addStep} aria-label="Ajouter une étape" title="Ajouter une étape">
+                    <Plus size={20} aria-hidden />
+                  </button>
                 </div>
 
                 {activeStepIdx === -1 ? (
@@ -380,23 +382,14 @@ function FormBuilderContent() {
                     onSelectField={setSelectedField}
                     activeStepIdx={activeStepIdx}
                     setActiveStepIdx={setActiveStepIdx}
-                    onUpdateField={(id, up) => setForm(prev => ({
-                      ...prev,
-                      sections: prev.sections.map(s => ({
-                        ...s,
-                        fields: s.fields.map(f => f.id === id ? { ...f, ...up } : f)
-                      }))
-                    }))}
+                    onUpdateField={patchField}
                     onDeleteField={(id) => setForm(prev => ({
                       ...prev,
-                      sections: prev.sections.map(s => ({
-                        ...s,
-                        fields: s.fields.filter(f => f.id !== id)
-                      }))
+                      sections: prev.sections.map(sec => ({ ...sec, fields: sec.fields.filter(f => f.id !== id) })),
                     }))}
                     onReorderFields={(newFields) => setForm(prev => ({
                       ...prev,
-                      sections: prev.sections.map((s, i) => i === activeStepIdx ? { ...s, fields: newFields } : s)
+                      sections: prev.sections.map((sec, i) => (i === activeStepIdx ? { ...sec, fields: newFields } : sec)),
                     }))}
                     onUpdateForm={(up) => setForm(prev => ({ ...prev, ...up }))}
                     viewport="desktop"
@@ -407,35 +400,38 @@ function FormBuilderContent() {
           )}
 
           {activeTab === 'preview' && (
-            <div style={{ height: '100%', minHeight: 0, overflowY: 'auto', padding: '12px 16px 24px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
-               <div style={{ width: '100%', maxWidth: '800px', background: 'var(--color-background-primary)', border: '0.5px solid var(--color-border-tertiary)', borderRadius: 'var(--border-radius-xl)', padding: '16px' }}>
-                  <FormPreview form={form} viewport="desktop" />
-               </div>
+            <div className="fb-scroll">
+              <FormPreview form={form} viewport="desktop" />
             </div>
           )}
 
           {activeTab === 'settings' && (
-            <ConditionalLogicBuilder form={form} onChange={setForm} />
+            <div className="fb-scroll">
+              <ConditionalLogicBuilder form={form} onChange={setForm} />
+            </div>
           )}
         </main>
 
-        {selectedField && activeTab === 'edit' && activeStepIdx !== -1 && (
-          <aside style={{ width: '360px', borderLeft: '0.5px solid var(--color-border-tertiary)', background: 'var(--color-background-primary)', overflowY: 'auto' }}>
-            <FieldConfigPanel
-              field={selectedField}
-              allFields={form.sections.flatMap(s => s.fields)}
-              onUpdateField={(id, up) => setForm(prev => ({
-                ...prev,
-                sections: prev.sections.map(s => ({
-                  ...s,
-                  fields: s.fields.map(f => f.id === id ? { ...f, ...up } : f)
-                }))
-              }))}
-              onClose={() => setSelectedField(null)}
-            />
-          </aside>
+        {canEditFields && selectedField && (
+          <>
+            <button type="button" className="fb-backdrop fb-backdrop--config" aria-label="Fermer" onClick={() => setSelectedField(null)} />
+            <aside className="fb-aside fb-aside--config" data-open aria-label="Réglages de la question">
+              <FieldConfigPanel
+                field={selectedField}
+                allFields={form.sections.flatMap(sec => sec.fields)}
+                onUpdateField={patchField}
+                onClose={() => setSelectedField(null)}
+              />
+            </aside>
+          </>
         )}
       </div>
+
+      {canEditFields && !toolsOpen && (
+        <button type="button" className="fb-fab" onClick={() => setToolsOpen(true)}>
+          <Plus size={22} aria-hidden /> Question
+        </button>
+      )}
     </div>
   );
 }

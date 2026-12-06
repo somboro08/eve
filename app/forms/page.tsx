@@ -163,7 +163,7 @@ export default function FormsPage() {
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-sm font-light text-gray-400 tracking-tight">Chargement de vos formulaires...</p>
+          <p className="text-sm font-normal text-gray-400 tracking-tight">Chargement de vos formulaires...</p>
         </div>
       </div>
     );
@@ -176,10 +176,10 @@ export default function FormsPage() {
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
             <div>
-              <h1 className="text-4xl font-light text-gray-900 tracking-tight mb-3">
+              <h1 className="text-4xl font-normal text-gray-900 tracking-tight mb-3">
                 Mes <span className="text-blue-600 font-normal">Formulaires</span>
               </h1>
-              <p className="text-base text-gray-400 font-light tracking-tight max-w-xl">
+              <p className="text-base text-gray-400 font-normal tracking-tight max-w-xl">
                 Créez, gérez et analysez vos formulaires personnalisés pour collecter des données efficacement.
               </p>
             </div>
@@ -199,7 +199,7 @@ export default function FormsPage() {
                 <FileText className="w-4 h-4 stroke-[1.5px]" />
               </div>
               <div>
-                <p className="text-[10px] font-light text-gray-400 uppercase tracking-wider mb-0.5">Total</p>
+                <p className="text-[12px] font-normal text-gray-400 mb-0.5">Total</p>
                 <p className="text-base font-normal text-gray-900 tracking-tight">{forms.length}</p>
               </div>
             </div>
@@ -208,7 +208,7 @@ export default function FormsPage() {
                 <CheckCircle className="w-4 h-4 stroke-[1.5px]" />
               </div>
               <div>
-                <p className="text-[10px] font-light text-gray-400 uppercase tracking-wider mb-0.5">Publiés</p>
+                <p className="text-[12px] font-normal text-gray-400 mb-0.5">Publiés</p>
                 <p className="text-base font-normal text-gray-900 tracking-tight">{forms.filter(f => f.status === 'published').length}</p>
               </div>
             </div>
@@ -217,7 +217,7 @@ export default function FormsPage() {
                 <Users className="w-4 h-4 stroke-[1.5px]" />
               </div>
               <div>
-                <p className="text-[10px] font-light text-gray-400 uppercase tracking-wider mb-0.5">Réponses</p>
+                <p className="text-[12px] font-normal text-gray-400 mb-0.5">Réponses</p>
                 <p className="text-base font-normal text-gray-900 tracking-tight">{forms.reduce((acc, form) => acc + (form._count?.responses || 0), 0)}</p>
               </div>
             </div>
@@ -228,7 +228,7 @@ export default function FormsPage() {
             <input
               type="text"
               placeholder="Rechercher un formulaire par son nom..."
-              className="w-full pl-14 pr-6 py-4 bg-transparent border border-gray-100 rounded-2xl outline-none focus:border-blue-200 transition-all text-sm font-light text-gray-600 placeholder:text-gray-300"
+              className="w-full pl-14 pr-6 py-4 bg-transparent border border-gray-100 rounded-2xl outline-none focus:border-blue-200 transition-all text-sm font-normal text-gray-600 placeholder:text-gray-300"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -245,7 +245,7 @@ export default function FormsPage() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="bg-transparent text-xs font-light text-gray-600 outline-none cursor-pointer"
+                className="bg-transparent text-xs font-normal text-gray-600 outline-none cursor-pointer"
               >
                 <option value="all">Tous les statuts</option>
                 <option value="published">Publiés</option>
@@ -258,7 +258,7 @@ export default function FormsPage() {
             type="button"
             onClick={handleExportCsv}
             disabled={filteredForms.length === 0}
-            className="flex items-center gap-2 px-4 py-2 text-xs font-light text-gray-400 hover:text-blue-600 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-normal text-gray-400 hover:text-blue-600 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Download size={14} /> Exporter la liste
           </button>
@@ -269,31 +269,31 @@ export default function FormsPage() {
           {filteredForms.map((form) => (
             <div
               key={form.id}
-              className="group p-6 border border-gray-50 rounded-3xl hover:border-blue-100 transition-all duration-300 flex flex-col bg-white"
+              className="group p-6 border border-gray-50 rounded-2xl hover:border-blue-100 transition-all duration-300 flex flex-col bg-white"
             >
               <div className="flex items-start justify-between mb-6">
                 <div className="p-3 border border-gray-50 rounded-2xl w-fit text-gray-400 group-hover:text-blue-600 group-hover:border-blue-50 transition-colors">
                   <FileText className="w-5 h-5 stroke-[1.5px]" />
                 </div>
-                <span className={`px-3 py-1 border rounded-full text-[10px] font-medium tracking-wide uppercase ${getStatusStyle(form.status)}`}>
+                <span className={`px-3 py-1 border rounded-full text-[12px] font-medium tracking-wide uppercase ${getStatusStyle(form.status)}`}>
                   {form.status === 'published' ? 'Publié' : 'Brouillon'}
                 </span>
               </div>
 
-              <h3 className="text-xl font-light text-gray-900 mb-2 tracking-tight line-clamp-1 group-hover:text-blue-600 transition-colors">
+              <h3 className="text-xl font-normal text-gray-900 mb-2 tracking-tight line-clamp-1 group-hover:text-blue-600 transition-colors">
                 {form.name}
               </h3>
 
-              <p className="text-sm text-gray-400 font-light leading-relaxed mb-6 flex-1 line-clamp-2">
+              <p className="text-sm text-gray-400 font-normal leading-relaxed mb-6 flex-1 line-clamp-2">
                 Créé le {new Date(form.createdAt).toLocaleDateString()} • {form._count?.responses || 0} réponses collectées.
               </p>
 
               <div className="space-y-3 mb-8">
-                <div className="flex items-center gap-3 text-xs font-light text-gray-500">
+                <div className="flex items-center gap-3 text-xs font-normal text-gray-500">
                   <Calendar className="w-3.5 h-3.5 text-gray-300" />
                   <span>Mis à jour le {new Date(form.updatedAt).toLocaleDateString()}</span>
                 </div>
-                <div className="flex items-center gap-3 text-xs font-light text-gray-500">
+                <div className="flex items-center gap-3 text-xs font-normal text-gray-500">
                   <Users className="w-3.5 h-3.5 text-gray-300" />
                   <span>{form._count?.responses || 0} participants</span>
                 </div>
@@ -329,17 +329,17 @@ export default function FormsPage() {
         </div>
 
         {filteredForms.length === 0 && (
-          <div className="py-24 text-center border border-dashed border-gray-100 rounded-3xl">
+          <div className="py-24 text-center border border-dashed border-gray-100 rounded-2xl">
             <div className="p-4 bg-gray-50 rounded-full w-fit mx-auto mb-6">
               <FileText className="w-8 h-8 text-gray-200" />
             </div>
-            <h3 className="text-lg font-light text-gray-900 mb-2">Aucun formulaire trouvé</h3>
-            <p className="text-sm text-gray-400 font-light max-w-xs mx-auto mb-8">
+            <h3 className="text-lg font-normal text-gray-900 mb-2">Aucun formulaire trouvé</h3>
+            <p className="text-sm text-gray-400 font-normal max-w-xs mx-auto mb-8">
               Ajustez vos filtres ou créez un nouveau formulaire pour commencer.
             </p>
             <button
               onClick={handleCreateNewForm}
-              className="px-6 py-3 border border-blue-600 text-blue-600 text-xs font-bold uppercase tracking-widest rounded-2xl hover:bg-blue-50 transition-all"
+              className="px-6 py-3 border border-blue-600 text-blue-600 text-xs font-bold rounded-2xl hover:bg-blue-50 transition-all"
             >
               Créer un formulaire
             </button>
@@ -352,9 +352,9 @@ export default function FormsPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Système Opérationnel</span>
+            <span className="text-[12px] font-bold text-gray-400 ">Système Opérationnel</span>
           </div>
-          <p className="text-[10px] font-light text-gray-300 uppercase tracking-[0.2em]">Form_Engine v1.2.0 // EventFlow Pro</p>
+          <p className="text-[12px] font-normal text-gray-300 ">Form_Engine v1.2.0 // EventFlow Pro</p>
         </div>
       </footer>
     </div>

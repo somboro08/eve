@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight, BarChart3, Briefcase, Calendar, Check, ClipboardList, Layout,
   MessageSquare, Sparkles, Trophy, Users,
@@ -18,6 +19,15 @@ const features = [
   { name: "Formulaires", href: "/formbuilder", icon: Layout, desc: "Créez des formulaires clairs, à partager par lien, sur ordinateur comme sur mobile." },
   { name: "Sondages & analyses", href: "/surveys", icon: BarChart3, desc: "Collectez les retours après l’événement et suivez vos résultats." },
 ];
+
+const featureIllustrations: Record<string, { src: string; alt: string }> = {
+  "/dashboard": { src: "/undraw_events-calendar_sudy.svg", alt: "Organisation d’un calendrier d’événements" },
+  "/programs": { src: "/undraw_digital-calendar_180l.svg", alt: "Planification d’un programme" },
+  "/recruitment/campaigns": { src: "/undraw_hiring_8szx.svg", alt: "Sélection de candidats" },
+  "/recruitment/marketplace": { src: "/undraw_online-shopping_po8w.svg", alt: "Recherche d’offres sur une marketplace" },
+  "/formbuilder": { src: "/undraw_complete-form_aarh.svg", alt: "Création et validation d’un formulaire" },
+  "/surveys": { src: "/undraw_data-trends_kv5v.svg", alt: "Analyse de données et tendances" },
+};
 
 const steps = [
   { n: "1", title: "Créez", text: "Décrivez votre événement ou votre programme, fixez les dates, les billets et les informations pratiques." },
@@ -63,15 +73,20 @@ export default function HomePage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (
-              <Link key={f.name} href={f.href} className="card card-glow group flex flex-col gap-3 p-6">
-                <span className="inline-grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
-                  <f.icon size={24} aria-hidden />
-                </span>
-                <h3>{f.name}</h3>
+              <Link key={f.name} href={f.href} className="card group flex min-h-[360px] flex-col gap-4 p-5 sm:p-6">
                 <p className="text-base text-text-secondary">{f.desc}</p>
-                <span className="mt-auto inline-flex items-center gap-1 pt-2 text-base font-semibold text-brand-600">
-                  Ouvrir <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden />
-                </span>
+                <div className="flex min-h-[190px] flex-1 items-center justify-center overflow-hidden rounded-xl bg-brand-50/50 px-4 py-3">
+                  <Image src={featureIllustrations[f.href].src} alt={featureIllustrations[f.href].alt} width={320} height={220} className="h-[180px] w-full object-contain" />
+                </div>
+                <div className="mt-auto flex w-full items-center gap-3 border-t border-border-tertiary pt-4">
+                  <span className="inline-grid h-10 w-10 flex-none place-items-center rounded-xl bg-brand-50 text-brand-600">
+                    <f.icon size={21} aria-hidden />
+                  </span>
+                  <h3 className="min-w-0 flex-1 truncate text-lg">{f.name}</h3>
+                  <span className="inline-flex flex-none items-center gap-1 text-base font-semibold text-brand-600">
+                    Ouvrir <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden />
+                  </span>
+                </div>
               </Link>
             ))}
           </div>

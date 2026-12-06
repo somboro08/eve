@@ -430,3 +430,29 @@ img, video, svg { max-width: 100%; }
 .auth-actions .btn { flex: 1; min-height: 3rem; font-size: 1rem; }
 .auth-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 @media (max-width: 30rem) { .auth-grid-2, .auth-socials { grid-template-columns: 1fr; } }
+
+/* Interface plate : retirer les ombres décoratives dans toute l’application. */
+:root {
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-brand: none;
+}
+
+*,
+*::before,
+*::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+[class*="drop-shadow"],
+[style*="drop-shadow"] {
+  filter: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-600) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}

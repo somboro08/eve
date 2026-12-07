@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { sendResetPasswordEmail } from '@/lib/email'; // Assuming this function exists or will be created
+import { getAppUrl } from '@/lib/app-url';
 
 export async function POST(request: NextRequest) {
   try {
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Send email with the raw token (to be used in the reset link)
-    const resetLink = `${process.env.NEXTAUTH_URL}/auth/reset-password?token=${rawToken}`;
+    const resetLink = `${getAppUrl()}/auth/reset-password?token=${encodeURIComponent(rawToken)}`;
     if (user.email) {
       await sendResetPasswordEmail(user.email, user.name || 'Utilisateur', resetLink);
     }

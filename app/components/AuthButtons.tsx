@@ -1,6 +1,6 @@
 "use client";
 
-import { useSession, signIn, signOut } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { 
@@ -9,7 +9,8 @@ import {
   Layout, 
   User, 
   Star,
-  Settings
+  Settings,
+  Loader2,
 } from "lucide-react";
 
 interface AuthButtonsProps {
@@ -19,6 +20,7 @@ interface AuthButtonsProps {
 export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
   const { data: session, status } = useSession();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const toggleDropdown = () => {
@@ -28,6 +30,18 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
   const closeDropdown = () => {
     setIsDropdownOpen(false);
     onMobileMenuClose?.();
+  };
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    window.dispatchEvent(new Event("eventflow:navigation-start"));
+    try {
+      await signOut({ callbackUrl: "/", redirect: false });
+      window.location.assign("/");
+    } catch {
+      setIsSigningOut(false);
+      window.dispatchEvent(new Event("eventflow:navigation-finish"));
+    }
   };
 
   useEffect(() => {
@@ -54,7 +68,7 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
         border: '0.5px solid var(--color-border-tertiary)' 
       }}>
         <div style={{ width: '6px', height: '6px', background: 'var(--color-text-info)', borderRadius: '50%' }}></div>
-        <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>Connexion...</span>
+        <span style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>Connexion...</span>
       </div>
     );
   }
@@ -99,7 +113,7 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
               </div>
             )}
             <div className="hidden sm:block" style={{ textAlign: 'left' }}>
-              <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1 }}>
+              <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', lineHeight: 1 }}>
                 {session.user?.name?.split(' ')[0] || "Utilisateur"}
               </div>
             </div>
@@ -119,13 +133,13 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
               zIndex: 50 
             }}>
               <div style={{ padding: '12px', marginBottom: '8px', background: 'var(--color-background-secondary)', borderRadius: 'var(--border-radius-md)' }}>
-                <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.user?.name}</div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.user?.email}</div>
+                <div style={{ fontSize: '16px', fontWeight: 500, color: 'var(--color-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.user?.name}</div>
+                <div style={{ fontSize: '14px', color: 'var(--color-text-tertiary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.user?.email}</div>
               </div>
               
               <Link 
                 href="/dashboard" 
-                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', fontSize: '14px', color: 'var(--color-text-secondary)', textDecoration: 'none', borderRadius: 'var(--border-radius-md)' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', fontSize: '16px', color: 'var(--color-text-secondary)', textDecoration: 'none', borderRadius: 'var(--border-radius-md)' }}
                 onClick={closeDropdown}
                 onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-background-secondary)'}
                 onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
@@ -136,7 +150,7 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
               
               <Link 
                 href="/recruitment/profile" 
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', fontSize: '14px', color: 'var(--color-text-secondary)', textDecoration: 'none', borderRadius: 'var(--border-radius-md)' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', fontSize: '16px', color: 'var(--color-text-secondary)', textDecoration: 'none', borderRadius: 'var(--border-radius-md)' }}
                 onClick={closeDropdown}
                 onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-background-secondary)'}
                 onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
@@ -145,12 +159,12 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
                   <Star size={16} strokeWidth={1.5} color="var(--color-text-warning)" />
                   Mon espace pro
                 </div>
-                <span style={{ fontSize: '10px', background: 'var(--color-background-info)', color: 'var(--color-text-info)', padding: '2px 6px', borderRadius: '4px', fontWeight: 500 }}>ACTIF</span>
+                <span style={{ fontSize: '12px', background: 'var(--color-background-info)', color: 'var(--color-text-info)', padding: '2px 6px', borderRadius: '4px', fontWeight: 500 }}>ACTIF</span>
               </Link>
 
               <Link 
                 href="/profile" 
-                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', fontSize: '14px', color: 'var(--color-text-secondary)', textDecoration: 'none', borderRadius: 'var(--border-radius-md)' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', fontSize: '16px', color: 'var(--color-text-secondary)', textDecoration: 'none', borderRadius: 'var(--border-radius-md)' }}
                 onClick={closeDropdown}
                 onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-background-secondary)'}
                 onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
@@ -162,13 +176,14 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
               <div style={{ height: '0.5px', background: 'var(--color-border-tertiary)', margin: '8px 4px' }} />
               
               <button
-                onClick={() => { signOut(); closeDropdown(); }}
-                style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', padding: '10px 12px', fontSize: '14px', color: 'var(--color-text-danger)', background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: 'var(--border-radius-md)', textAlign: 'left' }}
+                onClick={() => { void handleSignOut(); closeDropdown(); }}
+                disabled={isSigningOut}
+                style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', padding: '10px 12px', fontSize: '16px', color: 'var(--color-text-danger)', background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: 'var(--border-radius-md)', textAlign: 'left' }}
                 onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-background-danger)'}
                 onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
               >
-                <LogOut size={16} strokeWidth={1.5} />
-                Déconnexion
+                {isSigningOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} strokeWidth={1.5} />}
+                {isSigningOut ? 'Déconnexion…' : 'Déconnexion'}
               </button>
             </div>
           )}
@@ -178,7 +193,7 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
           <Link
             href="/auth/signin"
             className="hidden sm:inline-flex"
-            style={{ padding: '8px 16px', fontSize: '14px', fontWeight: 500, color: 'var(--color-text-secondary)', textDecoration: 'none' }}
+            style={{ padding: '8px 16px', fontSize: '16px', fontWeight: 500, color: 'var(--color-text-secondary)', textDecoration: 'none' }}
           >
             Se connecter
           </Link>
@@ -188,14 +203,15 @@ export default function AuthButtons({ onMobileMenuClose }: AuthButtonsProps) {
               padding: '8px 16px', 
               background: 'var(--color-text-info)', 
               color: '#ffffff', 
-              fontSize: '14px', 
+              fontSize: '16px',
               fontWeight: 500, 
               borderRadius: 'var(--border-radius-md)', 
               textDecoration: 'none',
-              border: 'none'
+              border: 'none',
+              whiteSpace: 'nowrap'
             }}
           >
-            S'inscrire ↗
+            S'inscrire
           </Link>
         </div>
       )}

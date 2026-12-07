@@ -5,6 +5,7 @@ import GitHub from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcrypt";
+import { getAppUrl } from "@/lib/app-url";
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
@@ -31,7 +32,7 @@ export const authOptions: NextAuthOptions = {
 
         const user = await prisma.user.findUnique({
           where: {
-            email: credentials.email,
+            email: credentials.email.trim().toLowerCase(),
           },
         });
 
@@ -56,6 +57,8 @@ export const authOptions: NextAuthOptions = {
   ],
   session: {
     strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60,
+    updateAge: 24 * 60 * 60,
   },
   pages: {
     signIn: '/auth/signin',
@@ -73,6 +76,16 @@ export const authOptions: NextAuthOptions = {
         token.sub = user.id;
       }
       return token;
+    },
+    async redirect({ url }) {
+      const trustedOrigin = new URL(getAppUrl()).origin;
+      try {
+        const destination = new URL(url, trustedOrigin);
+        if (destination.origin !== trustedOrigin) return trustedOrigin;
+        return `${destination.origin}${destination.pathname}${destination.search}${destination.hash}`;
+      } catch {
+        return trustedOrigin;
+      }
     },
   },
 };

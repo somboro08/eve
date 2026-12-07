@@ -5,8 +5,8 @@ services:
     region: frankfurt
     plan: 0.5c-512mb
     buildCommand: bun install --frozen-lockfile && bun run prisma:generate && bun run build
-    preDeployCommand: bun run prisma:deploy
-    startCommand: bun run start
+    # Render Free does not run pre-deploy commands; migrate before starting Next.js.
+    startCommand: bun run prisma:deploy && bun run start
     healthCheckPath: /api/health
     disk:
       name: eventflow-uploads

@@ -6,7 +6,7 @@ import {
   Info, GanttChartSquare, UserCheck, Folder, Image, MessageSquareText,
   Activity, UsersRound, Mic, Handshake, BriefcaseBusiness,
   Settings2, Ticket, CreditCard, RefreshCcw, BellRing, Palette, Shield,
-  ArrowLeft, Eye, Menu, X, Layout, Zap, Terminal, Sparkles,
+  ArrowLeft, Eye, Menu, X, Layout,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -74,7 +74,7 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border-tertiary)"; (e.currentTarget as HTMLElement).style.background = "var(--color-background-secondary)"; }}
               >
                 <ArrowLeft size={14} strokeWidth={2} color="var(--color-text-secondary)" />
-                <span style={{ fontSize: 13, fontWeight: 500, color: "var(--color-text-secondary)" }}>Retour</span>
+                <span style={{ fontSize: 15, fontWeight: 500, color: "var(--color-text-secondary)" }}>Retour</span>
               </div>
             </Link>
 
@@ -85,8 +85,8 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
                 <Layout size={15} color="var(--c-purple-600)" strokeWidth={1.5} />
               </div>
               <div>
-                <p style={{ fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)", lineHeight: 1.2 }}>Configuration de l'événement</p>
-                <p style={{ fontSize: 11, color: "var(--color-text-tertiary)", letterSpacing: "0.05em" }}>Management Interface</p>
+                <p style={{ fontSize: 16, fontWeight: 500, color: "var(--color-text-primary)", lineHeight: 1.2 }}>Configuration de l'événement</p>
+                <p style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Espace de gestion</p>
               </div>
             </div>
           </div>
@@ -101,7 +101,7 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
               ].map(({ label, href, active }) => (
                 <Link key={label} href={href} style={{ textDecoration: "none" }}>
                   <div style={{
-                    padding: "5px 14px", borderRadius: "var(--border-radius-md)", fontSize: 12, fontWeight: 500, cursor: "pointer",
+                    padding: "5px 14px", borderRadius: "var(--border-radius-md)", fontSize: 14, fontWeight: 500, cursor: "pointer",
                     background: active ? "var(--color-background-primary)" : "transparent",
                     color: active ? "var(--c-purple-600)" : "var(--color-text-tertiary)",
                     border: active ? "0.5px solid var(--color-border-tertiary)" : "0.5px solid transparent",
@@ -116,7 +116,7 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
             <div style={{ width: 1, height: 24, background: "var(--color-border-tertiary)" }} />
 
             <Link href={`/e/${id}`} target="_blank" style={{ textDecoration: "none" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px", background: "var(--c-purple-600)", color: "#fff", borderRadius: "var(--border-radius-md)", fontSize: 13, fontWeight: 500, cursor: "pointer", transition: "opacity 0.15s" }}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px", background: "var(--c-purple-600)", color: "#fff", borderRadius: "var(--border-radius-md)", fontSize: 15, fontWeight: 500, cursor: "pointer", transition: "opacity 0.15s" }}
                 onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = "0.85")}
                 onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = "1")}
               >
@@ -149,10 +149,10 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
 
             {/* Section label */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px" }}>
-              <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-text-tertiary)" }}>
-                Menu de configuration
+              <span style={{ fontSize: 12, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-text-tertiary)" }}>
+                Sections de l’événement
               </span>
-              <Sparkles size={11} color="var(--c-purple-600)" />
+              <span style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>{sections.length} rubriques</span>
             </div>
 
             {/* Nav items */}
@@ -173,9 +173,9 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
             <div style={{ marginTop: "auto", padding: "12px 14px", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-text-success)", display: "inline-block", animation: "pulse 2s ease-in-out infinite" }} />
-                <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-primary)" }}>Connecté</span>
+                <span style={{ fontSize: 13, fontWeight: 500, color: "var(--color-text-primary)" }}>Connecté</span>
               </div>
-              <p style={{ fontSize: 11, color: "var(--color-text-tertiary)", lineHeight: 1.5 }}>
+              <p style={{ fontSize: 13, color: "var(--color-text-tertiary)", lineHeight: 1.5 }}>
                 Modifications sauvegardées automatiquement.
               </p>
             </div>
@@ -190,9 +190,8 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                  <Zap size={11} fill="var(--c-purple-600)" color="var(--c-purple-600)" />
-                  <span style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--c-purple-600)" }}>
-                    {isConfig ? "Système & Configuration" : "Gestion de module"}
+                  <span style={{ fontSize: 13, fontWeight: 500, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--c-purple-600)" }}>
+                    {isConfig ? "Configuration" : "Édition de l’événement"}
                   </span>
                 </div>
                 <h2 style={{ fontSize: 26, fontWeight: 500, color: "var(--color-text-primary)", margin: 0, letterSpacing: "-0.02em" }}>
@@ -201,9 +200,9 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 14px", background: "var(--color-background-primary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", flexShrink: 0 }}>
-                <Terminal size={11} color="var(--color-text-tertiary)" />
-                <span style={{ fontSize: 11, color: "var(--color-text-tertiary)", letterSpacing: "0.05em", fontFamily: "monospace" }}>
-                  /editor/{currentSection.href.toUpperCase()}
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: currentSection.color }} />
+                <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
+                  {currentSection.name}
                 </span>
               </div>
             </div>
@@ -221,7 +220,7 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
           <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "80%", maxWidth: 320, background: "var(--color-background-primary)", display: "flex", flexDirection: "column", boxShadow: "0 0 40px rgba(0,0,0,0.15)" }}>
             {/* Mobile header */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "1.25rem 1.5rem", borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
-              <span style={{ fontSize: 14, fontWeight: 500, color: "var(--color-text-primary)" }}>Navigation</span>
+              <span style={{ fontSize: 16, fontWeight: 500, color: "var(--color-text-primary)" }}>Navigation</span>
               <button onClick={() => setMobileOpen(false)} style={{ background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", cursor: "pointer", padding: 8, display: "flex", color: "var(--color-text-secondary)" }}>
                 <X size={16} />
               </button>
@@ -244,7 +243,7 @@ export default function EditEventLayout({ children }: { children: React.ReactNod
             {/* Mobile footer */}
             <div style={{ padding: "1rem 1.25rem", borderTop: "0.5px solid var(--color-border-tertiary)" }}>
               <Link href={`/events/${id}`} style={{ textDecoration: "none" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 0", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", fontSize: 13, fontWeight: 500, color: "var(--color-text-secondary)", cursor: "pointer" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 0", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)", fontSize: 15, fontWeight: 500, color: "var(--color-text-secondary)", cursor: "pointer" }}>
                   <ArrowLeft size={14} strokeWidth={2} /> Quitter l'éditeur
                 </div>
               </Link>
@@ -286,7 +285,7 @@ function SidebarItem({ label, icon, active, accent }: { label: string; icon: Rea
       <div style={{ padding: 6, background: active ? "var(--color-background-primary)" : "transparent", borderRadius: "var(--border-radius-md)", border: active ? "0.5px solid var(--color-border-tertiary)" : "0.5px solid transparent", display: "flex", flexShrink: 0, transition: "all 0.15s" }}>
         {icon}
       </div>
-      <span style={{ fontSize: 13, fontWeight: active ? 500 : 400, color: active ? "var(--color-text-primary)" : hov ? "var(--color-text-primary)" : "var(--color-text-secondary)", transition: "color 0.15s", flex: 1 }}>
+      <span style={{ fontSize: 15, fontWeight: active ? 500 : 400, color: active ? "var(--color-text-primary)" : hov ? "var(--color-text-primary)" : "var(--color-text-secondary)", transition: "color 0.15s", flex: 1 }}>
         {label}
       </span>
       {/* Active indicator */}

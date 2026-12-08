@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { 
   Mic, Plus, Trash2, Edit2, Mail, 
   X, Save, Search, ChevronRight,
-  Terminal, Zap, Activity, AlertCircle, Loader2, UserRound
+  Zap, Activity, AlertCircle, Loader2, UserRound
 } from "lucide-react";
 import Link from "next/link";
 
@@ -49,7 +49,7 @@ export default function SpeakersManagementPage() {
       const data = await response.json();
       setSpeakers(data);
     } catch (err: any) {
-      setError("ERREUR SYSTÈME: ÉCHEC DE LA RÉCUPÉRATION DES INTERVENANTS");
+      setError("Impossible de charger les intervenants.");
     } finally {
       setIsLoading(false);
     }
@@ -80,7 +80,7 @@ export default function SpeakersManagementPage() {
       setShowModal(false);
       fetchSpeakers();
     } catch (err: any) {
-      setError(err.message || "ERREUR SYSTÈME: ÉCHEC DE L'AJOUT DE L'INTERVENANT");
+      setError(err.message || "Impossible d ajouter cet intervenant.");
     } finally {
       setIsAdding(false);
     }
@@ -95,7 +95,7 @@ export default function SpeakersManagementPage() {
       if (!response.ok) throw new Error("Delete failed");
       fetchSpeakers();
     } catch (err: any) {
-      setError("ERREUR SYSTÈME: ÉCHEC DE LA SUPPRESSION");
+      setError("Impossible de supprimer cet intervenant.");
     }
   };
 
@@ -110,14 +110,14 @@ export default function SpeakersManagementPage() {
       setEditingId(null);
       fetchSpeakers();
     } catch (err: any) {
-      setError("ERREUR SYSTÈME: ÉCHEC DE LA MISE À JOUR");
+      setError("Impossible d enregistrer les modifications.");
     }
   };
 
   if (isLoading) return (
     <div className="flex flex-col items-center justify-center py-32 bg-background-tertiary">
       <Loader2 className="w-12 h-12 text-c-purple-600 mb-6 animate-spin" />
-      <span className="text-sm font-medium uppercase tracking-wider text-text-secondary">Accès au registre des intervenants...</span>
+      <span className="text-sm font-medium text-text-secondary">Accès au registre des intervenants...</span>
     </div>
   );
 
@@ -130,16 +130,16 @@ export default function SpeakersManagementPage() {
             <div className="p-2 bg-background-info rounded-md flex items-center justify-center">
               <Mic className="w-5 h-5 text-text-info" />
             </div>
-            <h2 className="text-xl font-medium tracking-tight text-text-primary">Registre des Intervenants</h2>
+            <h2 className="text-xl font-medium tracking-tight text-text-primary">Gestion des intervenants</h2>
           </div>
-          <p className="text-xs text-text-secondary font-medium uppercase tracking-wide ml-11">Protocole v4.2 // Grille des Intervenants</p>
+          <p className="text-sm text-text-secondary ml-11">Ajoutez les personnes qui prendront la parole pendant votre événement.</p>
         </div>
         <button 
           onClick={() => setShowModal(true)}
           className="flex items-center gap-2 bg-c-purple-600 text-white px-5 py-2.5 rounded-md font-medium text-sm hover:bg-c-purple-800 transition-colors"
         >
           <Plus size={15} strokeWidth={2} />
-          <span>Autoriser un nouvel intervenant ↗</span>
+          <span>Ajouter un intervenant</span>
         </button>
       </div>
 
@@ -164,7 +164,7 @@ export default function SpeakersManagementPage() {
              <p className="text-text-secondary text-base font-medium mb-2">Aucun intervenant enregistré</p>
              <p className="text-text-tertiary text-sm mb-6">Ajoutez des intervenants à votre événement.</p>
              <button onClick={() => setShowModal(true)} className="flex items-center gap-2 px-4 py-2 bg-c-purple-600 text-white rounded-md text-sm font-medium hover:bg-c-purple-800 transition-colors mx-auto">
-               <Plus size={15} /> Autoriser un intervenant ↗
+               <Plus size={15} /> Ajouter un intervenant
              </button>
           </div>
         ) : (
@@ -229,9 +229,9 @@ export default function SpeakersManagementPage() {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                    <Mic className="w-4 h-4 text-text-info" />
-                   <h3 className="text-text-primary text-lg font-medium">Autoriser Intervenant</h3>
+                   <h3 className="text-text-primary text-lg font-medium">Ajouter un intervenant</h3>
                 </div>
-                <p className="text-xs text-text-secondary font-normal uppercase tracking-wide mt-0.5">Protocole d'autorisation des intervenants</p>
+                <p className="text-sm text-text-secondary mt-0.5">Invitez un intervenant à participer à votre événement.</p>
               </div>
               <button onClick={() => setShowModal(false)} className="p-2 bg-background-primary rounded-md border-px-05 border-border-tertiary text-text-secondary hover:text-text-primary transition-colors">
                 <X size={16} />
@@ -245,7 +245,7 @@ export default function SpeakersManagementPage() {
                   required
                   type="text" 
                   className="w-full px-4 py-2.5 bg-background-secondary border-px-05 border-border-tertiary rounded-md text-sm font-medium text-text-primary focus:border-border-secondary outline-none transition-colors placeholder:text-text-tertiary"
-                  placeholder="NOM_ORATEUR..."
+                  placeholder="Nom de l’intervenant"
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
                 />
@@ -269,7 +269,7 @@ export default function SpeakersManagementPage() {
                   required
                   type="text" 
                   className="w-full px-4 py-2.5 bg-background-secondary border-px-05 border-border-tertiary rounded-md text-sm font-medium text-text-primary focus:border-border-secondary outline-none transition-colors placeholder:text-text-tertiary"
-                  placeholder="EX: INTERFACES_NEURONALES"
+                  placeholder="Ex. : Interfaces neuronales"
                   value={formData.topic}
                   onChange={(e) => setFormData({...formData, topic: e.target.value})}
                 />
@@ -288,7 +288,7 @@ export default function SpeakersManagementPage() {
                   disabled={isAdding}
                   className="flex-[2] py-2.5 bg-c-purple-600 text-white rounded-md text-sm font-medium hover:bg-c-purple-800 transition-colors disabled:opacity-50"
                 >
-                  {isAdding ? "Exécution..." : "Autoriser Intervenant ↗"}
+                  {isAdding ? "Ajout en cours…" : "Ajouter l’intervenant"}
                 </button>
               </div>
             </form>

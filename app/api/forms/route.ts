@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import prisma from "@/lib/prisma";
+import { normalizeGeneratedFormConfig } from "@/app/formbuilder/utils/ai-form-config";
 
 // GET /api/forms - Get all forms for the authenticated user with response count
 export async function GET() {
@@ -43,10 +44,13 @@ export async function POST(req: Request) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const body = await req.json();
-    const { name } = body;
+    const body: unknown = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return new NextResponse("Invalid request body", { status: 400 });
+    }
+    const { name, content } = body as { name?: unknown; content?: unknown };
 
-    if (!name) {
+    if (typeof name !== "string" || !name.trim()) {
       return new NextResponse("Name is required", { status: 400 });
     }
 
@@ -59,10 +63,21 @@ export async function POST(req: Request) {
       return new NextResponse("User not found in database. Please sign out and sign in again.", { status: 400 });
     }
 
-    // Initial content for the new form. It will be updated by the form builder.
-    const initialFormContent = {
-      id: "placeholder", // Will be replaced by Prisma's ID
-      title: name,
+    const normalizedContent = content && typeof content === "object" && !Array.isArray(content)
+      ? normalizeGeneratedFormConfig(content)
+      : null;
+    if (normalizedContent) {
+      const fieldsCount = normalizedContent.sections.reduce((count, section) => count + section.fields.length, 0);
+      if (fieldsCount > 100 || normalizedContent.sections.length > 30) {
+        return new NextResponse("Form is too large", { status: 413 });
+      }
+    }
+
+    // Keep the existing starter form flow, while allowing the AI to save its
+    // approved configuration in the same atomic database operation.
+    const initialFormContent = normalizedContent ?? {
+      id: "placeholder",
+      title: name.trim(),
       description: "Nouveau formulaire",
       type: "general", // Can be 'general' or another specific type
       contactEmail: session.user.email || "",
@@ -89,13 +104,20 @@ export async function POST(req: Request) {
       status: "draft",
     };
 
-    const form = await prisma.form.create({
-      data: {
-        userId: session.user.id,
-        name,
-        content: initialFormContent as any, // Cast to any because Prisma's Json type is flexible
-        status: "draft",
-      },
+    const form = await prisma.$transaction(async (tx) => {
+      const created = await tx.form.create({
+        data: {
+          userId: session.user.id,
+          name: normalizedContent?.title || name.trim(),
+          content: initialFormContent as any,
+          status: "draft",
+        },
+      });
+      const finalContent = { ...initialFormContent, id: created.id };
+      return tx.form.update({
+        where: { id: created.id },
+        data: { content: finalContent as any },
+      });
     });
 
     return NextResponse.json(form);

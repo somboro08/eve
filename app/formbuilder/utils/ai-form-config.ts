@@ -17,10 +17,16 @@ function slug(value: string): string {
 
 function normalizeOptions(value: unknown, label: string): Option[] {
   const raw = Array.isArray(value) ? value : [];
+  const usedValues = new Set<string>();
   const options = raw.map((entry, index) => {
     const option = typeof entry === "string" ? { label: entry } : asRecord(entry);
     const optionLabel = String(option.label ?? option.title ?? `Option ${index + 1}`).trim();
-    return { label: optionLabel, value: String(option.value ?? slug(optionLabel)) };
+    const baseValue = String(option.value ?? slug(optionLabel)).trim() || slug(optionLabel);
+    let optionValue = baseValue;
+    let suffix = 2;
+    while (usedValues.has(optionValue)) optionValue = `${baseValue}_${suffix++}`;
+    usedValues.add(optionValue);
+    return { label: optionLabel, value: optionValue };
   }).filter((option) => option.label);
   if (options.length >= 2) return options;
   const lower = label.toLowerCase();
@@ -49,8 +55,10 @@ export function normalizeGeneratedFormConfig(input: unknown): FormConfig {
       const type = FIELD_TYPES.has(field.type as FieldType) ? field.type as FieldType : "text";
       const label = String(field.label ?? field.title ?? `Question ${fieldIndex + 1}`).trim();
       const baseId = String(field.id ?? `field_${sectionIndex + 1}_${fieldIndex + 1}`).replace(/[^\w-]/g, "_");
-      let id = baseId || `field_${sectionIndex + 1}_${fieldIndex + 1}`;
-      while (ids.has(id)) id = `${baseId}_${fieldIndex + 1}`;
+      const safeBaseId = baseId || `field_${sectionIndex + 1}_${fieldIndex + 1}`;
+      let id = safeBaseId;
+      let duplicateSuffix = 2;
+      while (ids.has(id)) id = `${safeBaseId}_${duplicateSuffix++}`;
       ids.add(id);
       const fieldOptions = CHOICE_TYPES.has(type) ? normalizeOptions(field.options ?? field.choices, label) : undefined;
       const rawLogic = asRecord(field.logic ?? field.conditionalLogic);
@@ -78,6 +86,7 @@ export function normalizeGeneratedFormConfig(input: unknown): FormConfig {
         description: typeof field.description === "string" ? field.description : undefined,
         required: Boolean(field.required),
         options: fieldOptions,
+        advanced: type === "checkbox" ? { ...asRecord(field.advanced), multiple: true } : field.advanced,
         logic,
         position: {
           x: Number(field.position?.x) || 0,
@@ -96,16 +105,20 @@ export function normalizeGeneratedFormConfig(input: unknown): FormConfig {
     };
   });
 
-  const knownIds = new Set(normalizedSections.flatMap((section) => section.fields.map((field) => field.id)));
+  const orderedFields = normalizedSections.flatMap((section) => section.fields);
+  const fieldOrder = new Map(orderedFields.map((field, index) => [field.id, index] as const));
+  const fieldTypeById = new Map(orderedFields.map((field) => [field.id, field.type] as const));
   const knownNames = new Map(normalizedSections.flatMap((section) => section.fields.map((field) => [field.name, field.id] as const)));
-  for (const section of normalizedSections) {
-    for (const field of section.fields) {
-      if (!field.logic) continue;
-      field.logic.rules = field.logic.rules
-        .map((rule) => ({ ...rule, fieldId: knownIds.has(rule.fieldId) ? rule.fieldId : knownNames.get(rule.fieldId) ?? "" }))
-        .filter((rule) => rule.fieldId && rule.fieldId !== field.id);
-      if (!field.logic.rules.length) field.logic = undefined;
-    }
+  for (const field of orderedFields) {
+    if (!field.logic) continue;
+    const currentOrder = fieldOrder.get(field.id) ?? 0;
+    field.logic.rules = field.logic.rules
+      .map((rule) => ({ ...rule, fieldId: fieldOrder.has(rule.fieldId) ? rule.fieldId : knownNames.get(rule.fieldId) ?? "" }))
+      .filter((rule) => {
+        const sourceOrder = fieldOrder.get(rule.fieldId);
+        return sourceOrder !== undefined && sourceOrder < currentOrder && CHOICE_TYPES.has(fieldTypeById.get(rule.fieldId) as FieldType);
+      });
+    if (!field.logic.rules.length) field.logic = undefined;
   }
 
   const now = new Date().toISOString();

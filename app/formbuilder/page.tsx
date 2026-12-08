@@ -29,6 +29,7 @@ import {
   ClipboardList,
   Briefcase,
   MessageCircle,
+  BarChart3,
 } from 'lucide-react';
 
 type TabType = 'edit' | 'preview' | 'settings';
@@ -316,6 +317,11 @@ function FormBuilderContent() {
         </div>
 
         <div className="fb-header__actions">
+          {formId && (
+            <button type="button" className="fb-btn" onClick={() => router.push(`/forms/${formId}/dashboard`)} title="Voir les réponses de ce formulaire">
+              <BarChart3 size={20} aria-hidden /><span className="fb-hide-sm">Réponses</span>
+            </button>
+          )}
           <button type="button" className="fb-btn" onClick={copyToClipboard} title="Copier le lien public">
             <LinkIcon size={20} aria-hidden /><span className="fb-hide-sm">Lien public</span>
           </button>

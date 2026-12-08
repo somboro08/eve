@@ -14,18 +14,58 @@ export interface SendMailOptions {
 }
 
 export interface SendMailResult {
-  provider: "mailersend" | "smtp";
+  provider: "resend" | "mailersend" | "smtp";
   messageId?: string;
   delivered: number;
 }
 
 const MAILERSEND_ENDPOINT = "https://api.mailersend.com/v1/email";
+const RESEND_BATCH_ENDPOINT = "https://api.resend.com/emails/batch";
 const MAX_BATCH = 50;
 
-export function getEmailProvider(): "mailersend" | "smtp" | null {
+export function getEmailProvider(): "resend" | "mailersend" | "smtp" | null {
+  if (process.env.RESEND_API_KEY?.trim()) return "resend";
   if (process.env.MAILERSEND_API_KEY?.trim()) return "mailersend";
   if (process.env.EMAIL_HOST?.trim() && process.env.EMAIL_USER?.trim()) return "smtp";
   return null;
+}
+
+async function sendWithResend(options: SendMailOptions): Promise<SendMailResult> {
+  const apiKey = process.env.RESEND_API_KEY!.trim();
+  const from = getFromAddress();
+  let delivered = 0;
+  let lastMessageId: string | undefined;
+
+  for (const batch of chunk(options.to, MAX_BATCH)) {
+    const response = await fetch(RESEND_BATCH_ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(batch.map((recipient) => ({
+        from: `${from.name} <${from.email}>`,
+        to: [recipient.email],
+        subject: options.subject,
+        html: options.html,
+        text: options.text,
+        reply_to: options.replyTo,
+      }))),
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      const hint = response.status === 401 || response.status === 403
+        ? " — clé API invalide ou non autorisée, vérifiez RESEND_API_KEY."
+        : response.status === 422
+          ? " — expéditeur ou domaine non vérifié, vérifiez EMAIL_FROM."
+          : "";
+      throw new Error(`Resend a refusé l'envoi (${response.status})${hint}${detail ? `: ${detail.slice(0, 300)}` : ""}`);
+    }
+
+    const result = await response.json() as { data?: Array<{ id?: string }> };
+    delivered += batch.length;
+    lastMessageId = result.data?.at(-1)?.id || lastMessageId;
+  }
+
+  return { provider: "resend", messageId: lastMessageId, delivered };
 }
 
 function getFromAddress() {
@@ -134,7 +174,7 @@ export async function sendTransactionalEmail(options: SendMailOptions): Promise<
     throw new Error("Aucun destinataire fourni.");
   }
 
-  return provider === "mailersend"
-    ? sendWithMailerSend(options)
-    : sendWithSmtp(options);
+  if (provider === "resend") return sendWithResend(options);
+  if (provider === "mailersend") return sendWithMailerSend(options);
+  return sendWithSmtp(options);
 }

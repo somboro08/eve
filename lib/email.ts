@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import { sendTransactionalEmail } from './mailer';
 
 interface EmailOptions {
   to: string;
@@ -7,29 +7,16 @@ interface EmailOptions {
   text?: string;
 }
 
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: parseInt(process.env.EMAIL_PORT || '587'),
-  secure: process.env.EMAIL_SECURE === 'true',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
-
 export async function sendEmail(options: EmailOptions) {
   try {
-    const mailOptions = {
-      from: `"EventFlow Pro" <${process.env.EMAIL_FROM || 'noreply@eventflow.com'}>`,
-      to: options.to,
+    const result = await sendTransactionalEmail({
+      to: [{ email: options.to }],
       subject: options.subject,
       html: options.html,
       text: options.text,
-    };
-
-    const info = await transporter.sendMail(mailOptions);
-    console.log('Email sent:', info.messageId);
-    return info;
+    });
+    console.log('Email sent:', result.messageId);
+    return result;
   } catch (error) {
     console.error('Error sending email:', error);
     throw error;

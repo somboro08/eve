@@ -2,7 +2,7 @@
 
 **Composant :** Concours et appels à projets — EventFlow Pro  
 **Date :** 10 décembre 2026  
-**Révision :** 4 — corrections finales C10 à C14 : appartenance du statut au programme, garantie « exactement une » réponse principale, cardinalité et exclusivité des fichiers, audit réel des jetons, sémantique du propriétaire.  
+**Révision :** 5 — dernière révision documentaire avant implémentation : backfill `ProgramForm.isPrimary` (C15), concurrence des réponses principales (C16), exclusivité des fichiers (C17), audit réel de `EventInvitation` (C18), permissions centralisées (C19).  
 **Statut :** proposition soumise à validation finale du schéma. **Aucune migration exécutée. `prisma/schema.prisma` non modifié. Aucune donnée écrite. Aucun fichier déplacé.**
 
 > Document de conception. Les modèles présentés sont une cible, pas l'état du dépôt. Toute application devra être validée explicitement.
@@ -14,6 +14,7 @@
 >
 > **Révision 3 :** les corrections de cette revue sont regroupées en §3.13.
 > **Révision 4 :** les corrections C10 à C14 sont regroupées en §3.14 ; la règle unique de résolution des permissions est en §4.6. Les sections déjà validées ne sont modifiées que lorsque la cohérence technique l'exige.
+> **Révision 5 (dernière) :** les corrections C15 à C19 sont regroupées en §3.15 ; le backfill est en §6.3/B.1, la résolution centralisée en §4.6, l'ordre d'implémentation en §10. O14 et O19 sont tranchées sous réserve de leurs tests concurrents.
 
 ---
 
@@ -595,21 +596,63 @@ Index : `@@index([checksum])`, `@@index([storageClass])`, `@@index([businessCate
 
 > **Deux `UNIQUE` indépendants ne garantissent rien entre deux tables.** `ProgramDocument.fileAssetId @unique` et `ApplicationDocument.fileAssetId @unique` empêchent seulement les doublons **à l'intérieur** de chaque table. Rien n'empêche la même valeur d'exister dans les deux. L'exclusivité inter-tables exige un mécanisme supplémentaire.
 
-**Mécanisme retenu : trigger de contrainte différé sur les deux tables.**
+**Mécanisme retenu : verrou du `FileAsset` + triggers de contrainte différés. [C17 — DÉCISION]**
+
+Un trigger seul ne suffit pas. Deux transactions peuvent insérer le même `FileAsset` dans deux tables différentes sans voir l'écriture non validée de l'autre : chacune constate que « l'autre table est vide » et valide. L'exclusivité exige donc un **point de sérialisation** : la ligne `FileAsset` elle-même.
 
 ```sql
 CREATE OR REPLACE FUNCTION assert_file_asset_single_owner() RETURNS trigger AS $$
+DECLARE
+  v_ids    text[];
+  v_id     text;
+  v_owner  text;
+  v_category "FileBusinessCategory";
 BEGIN
+  -- Verrous déterministes : OLD puis NEW, triés, dédupliqués.
+  v_ids := ARRAY(
+    SELECT DISTINCT x
+    FROM unnest(ARRAY[
+      CASE WHEN TG_OP = 'UPDATE' THEN OLD."fileAssetId" END,
+      NEW."fileAssetId"
+    ]) AS x
+    WHERE x IS NOT NULL
+    ORDER BY x
+  );
+
+  FOREACH v_id IN ARRAY v_ids LOOP
+    -- Advisory lock : couvre aussi le cas où la ligne n'existe pas encore
+    PERFORM pg_advisory_xact_lock(hashtextextended(v_id, 0));
+    PERFORM 1 FROM "FileAsset" WHERE "id" = v_id FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'FileAsset % inexistant au moment du rattachement', v_id;
+    END IF;
+  END LOOP;
+
+  -- Après les verrous, la lecture voit les écritures concurrentes validées (READ COMMITTED).
   IF TG_TABLE_NAME = 'ProgramDocument' THEN
-    IF EXISTS (SELECT 1 FROM "ApplicationDocument" WHERE "fileAssetId" = NEW."fileAssetId") THEN
-      RAISE EXCEPTION 'FileAsset % déjà rattaché à ApplicationDocument', NEW."fileAssetId";
-    END IF;
+    SELECT 'ApplicationDocument' INTO v_owner
+    FROM "ApplicationDocument" WHERE "fileAssetId" = NEW."fileAssetId" LIMIT 1;
   ELSE
-    IF EXISTS (SELECT 1 FROM "ProgramDocument" WHERE "fileAssetId" = NEW."fileAssetId") THEN
-      RAISE EXCEPTION 'FileAsset % déjà rattaché à ProgramDocument', NEW."fileAssetId";
-    END IF;
+    SELECT 'ProgramDocument' INTO v_owner
+    FROM "ProgramDocument" WHERE "fileAssetId" = NEW."fileAssetId" LIMIT 1;
   END IF;
-  RETURN NEW;
+
+  IF v_owner IS NOT NULL THEN
+    RAISE EXCEPTION 'FileAsset % déjà rattaché à %', NEW."fileAssetId", v_owner;
+  END IF;
+
+  -- Catégorie métier compatible avec la table porteuse.
+  SELECT "businessCategory" INTO v_category FROM "FileAsset" WHERE "id" = NEW."fileAssetId";
+  IF TG_TABLE_NAME = 'ProgramDocument'
+     AND v_category NOT IN ('PUBLIC_MEDIA', 'SHARED_WITH_CANDIDATES', 'INTERNAL_ORG') THEN
+    RAISE EXCEPTION 'FileAsset % (%) ne peut pas être rattaché à ProgramDocument', NEW."fileAssetId", v_category;
+  END IF;
+  IF TG_TABLE_NAME = 'ApplicationDocument'
+     AND v_category NOT IN ('CANDIDATE_CONFIDENTIAL', 'DELIVERABLE') THEN
+    RAISE EXCEPTION 'FileAsset % (%) ne peut pas être rattaché à ApplicationDocument', NEW."fileAssetId", v_category;
+  END IF;
+
+  RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -624,12 +667,91 @@ DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION assert_file_asset_single_owner();
 ```
 
-Le trigger est différé : il autorise une transaction qui insère d'abord le document puis le `FileAsset` (ou l'inverse), et vérifie l'exclusivité au `COMMIT`. Coût : un index sur `fileAssetId` dans chaque table (déjà requis par `@unique`) et deux lookups par écriture. Le service applique la même règle en amont pour produire un message d'erreur métier, mais la garantie finale est SQL. Un trigger `AFTER DELETE` n'est pas nécessaire : supprimer un document libère la valeur, il ne crée pas de conflit.
+**Pourquoi cela sérialise réellement.** Les deux transactions demandent le même advisory lock puis la même ligne `FileAsset` : la seconde attend. À son réveil, sous `READ COMMITTED`, son `SELECT` suivant voit la ligne insérée et validée par la première, et lève l'exception. Sans ce verrou, la vérification `EXISTS` serait faite sur un snapshot qui ignore l'écriture concurrente — c'est précisément la course que le trigger initial ne couvrait pas.
+
+**`UPDATE` et changement de `fileAssetId`.** Le trigger ne se déclenche que sur `INSERT` et `UPDATE OF "fileAssetId"`. Un `UPDATE` qui change `fileAssetId` verrouille **l'ancien et le nouveau** identifiant, triés, avant de vérifier : libérer l'ancien est licite, réutiliser un identifiant déjà possédé ne l'est pas. Un `UPDATE` qui ne touche pas `fileAssetId` ne déclenche rien : il ne peut pas créer de conflit d'exclusivité.
+
+**Ordre des verrous.** Les identifiants sont triés lexicalement et dédupliqués. Pour une opération qui touche plusieurs fichiers (import, restauration), le service applique le même ordre. Un ordre déterministe unique évite les interblocages croisés ; si PostgreSQL en détecte un malgré tout, la transaction est annulée (`40P01`) et rejouée par la couche service.
+
+**Suppression.** Un trigger `AFTER DELETE` n'est pas nécessaire : supprimer un document libère l'identifiant, il ne crée aucun conflit. La ligne `FileAsset` n'est jamais supprimée par cascade depuis le document : le lien est porté par le document, et la purge de l'asset est un job séparé.
+
+**Cycle de vie d'un `FileAsset` : exclusivité ≠ obligation de rattachement.**
+
+| Étape | `scanStatus` / état | Propriétaire autorisé | Rattachement obligatoire ? |
+|---|---|---|---|
+| Upload (clé de quarantaine) | `PENDING`, `quarantinedAt` renseigné | aucun | **Non** — le fichier vient d'être créé |
+| Analyse en cours | `PENDING` | aucun | **Non** |
+| Analyse terminée saine | `CLEAN` | aucun | **Non**, mais `purgeAfter` planifie le nettoyage des orphelins |
+| Analyse infectée / échouée | `INFECTED`, `FAILED` | aucun | **Non** — jamais téléchargeable, jamais rattachable |
+| Rattachement à un document | `CLEAN` | **exactement un** | **Oui, au plus tard au `COMMIT`** |
+| Détachement / suppression logique | `deletedAt` renseigné | zéro (libéré) | Non |
+| Purge physique | ligne supprimée | — | — |
+
+Un `FileAsset` peut donc exister **temporairement sans propriétaire** pendant l'upload, la quarantaine et l'analyse. L'obligation de propriétaire naît au moment du rattachement : un `FileAsset` référencé par un document doit avoir exactement un propriétaire au `COMMIT`, et un document ne peut référencer qu'un asset `CLEAN`. Un asset jamais rattaché est un **orphelin licite mais temporaire** : un job de purge supprime les lignes sans document dont `purgeAfter < now()` et `deletedAt IS NULL`, après une période de grâce. **L'exclusivité (au plus un propriétaire) est garantie par le trigger ; l'obligation (exactement un propriétaire) est une règle de service contrôlée au rattachement, pas une propriété de l'exclusivité.**
+
+**Appartenance du fichier au programme et au dossier.** L'exclusivité ne dit rien de la cohérence de portée. Elle est garantie par des FK composites :
+
+```sql
+-- Supports d'unicité
+ALTER TABLE "FileAsset" ADD CONSTRAINT "FileAsset_id_programId_key"     UNIQUE ("id", "programId");
+ALTER TABLE "FileAsset" ADD CONSTRAINT "FileAsset_id_applicationId_key" UNIQUE ("id", "applicationId");
+
+-- Un fichier de dossier appartient au même dossier et au même programme
+ALTER TABLE "FileAsset"
+  ADD CONSTRAINT "FileAsset_application_program_fk"
+  FOREIGN KEY ("applicationId", "programId") REFERENCES "ProgramApplication" ("id", "programId");
+
+ALTER TABLE "ProgramDocument"
+  ADD CONSTRAINT "ProgramDocument_file_program_fk"
+  FOREIGN KEY ("fileAssetId", "programId") REFERENCES "FileAsset" ("id", "programId");
+
+ALTER TABLE "ApplicationDocument"
+  ADD CONSTRAINT "ApplicationDocument_application_program_fk"
+  FOREIGN KEY ("applicationId", "programId") REFERENCES "ProgramApplication" ("id", "programId");
+
+ALTER TABLE "ApplicationDocument"
+  ADD CONSTRAINT "ApplicationDocument_file_application_fk"
+  FOREIGN KEY ("fileAssetId", "applicationId") REFERENCES "FileAsset" ("id", "applicationId");
+
+ALTER TABLE "ApplicationDocument"
+  ADD CONSTRAINT "ApplicationDocument_file_program_fk"
+  FOREIGN KEY ("fileAssetId", "programId") REFERENCES "FileAsset" ("id", "programId");
+```
+
+Ces FK supposent `ApplicationDocument.programId` (dénormalisé, comme `ProgramApplicationResponse.programId`) et les supports `UNIQUE (id, programId)` de `ProgramApplication`. Avec `MATCH SIMPLE`, une FK est ignorée si l'une de ses colonnes est `NULL` : la contrainte `FileAsset_scope_coherent` ci-dessous rend `programId`/`applicationId` obligatoires pour les catégories concernées, ce qui empêche ce contournement.
+
+```sql
+ALTER TABLE "FileAsset" ADD CONSTRAINT "FileAsset_scope_coherent" CHECK (
+  ("businessCategory" = 'PUBLIC_MEDIA' AND "storageClass" = 'PUBLIC_CDN'
+     AND "applicationId" IS NULL)
+  OR ("businessCategory" IN ('SHARED_WITH_CANDIDATES', 'INTERNAL_ORG')
+     AND "storageClass" = 'PRIVATE_ORG'
+     AND "programId" IS NOT NULL AND "applicationId" IS NULL)
+  OR ("businessCategory" IN ('CANDIDATE_CONFIDENTIAL', 'DELIVERABLE')
+     AND "storageClass" = 'PRIVATE_CANDIDATE'
+     AND "programId" IS NOT NULL AND "applicationId" IS NOT NULL)
+);
+```
+
+**Tests PostgreSQL concurrents obligatoires.**
+
+| # | Scénario (deux sessions) | Attendu |
+|---:|---|---|
+| 1 | Insertion du même `FileAsset` dans `ProgramDocument` et `ApplicationDocument` | La seconde transaction attend puis échoue |
+| 2 | Même insertion, mais la première est annulée (`ROLLBACK`) | La seconde réussit |
+| 3 | `UPDATE` d'un document vers un `fileAssetId` déjà possédé | Rejet |
+| 4 | `UPDATE` libérant l'ancien `fileAssetId` vers un nouveau libre | Accepté, OLD puis NEW verrouillés |
+| 5 | Document pointant un `FileAsset` d'un autre programme | Rejet par la FK composite |
+| 6 | `ApplicationDocument` pointant un `FileAsset` d'un autre dossier | Rejet par la FK composite |
+| 7 | `ProgramDocument` pointant un asset `CANDIDATE_CONFIDENTIAL` | Rejet par le contrôle de catégorie |
+| 8 | Asset orphelin nettoyé après `purgeAfter` | Supprimé ; aucun document ne le référence |
+| 9 | Suppression du document | Asset libéré, aucune erreur |
+| 10 | Deux documents distincts sur deux assets distincts, en parallèle | Aucun blocage croisé |
 
 **Règles de propriété et de rattachement. [PROPOSÉ]**
 
 1. Un `FileAsset` est rattaché à **un seul** propriétaire logique : `ProgramDocument` **ou** `ApplicationDocument`. `fileAssetId` est `@unique` dans chacune des deux tables ; l'exclusivité inter-tables est garantie par les triggers différés ci-dessus, jamais par la seule somme des deux `UNIQUE`.
-2. `FileAsset.programId` est obligatoire pour `PRIVATE_ORG`/`PRIVATE_CANDIDATE` et doit correspondre au programme du document porteur. `FileAsset.applicationId` est obligatoire pour `CANDIDATE_CONFIDENTIAL`/`DELIVERABLE`.
+2. `FileAsset.programId` est obligatoire pour les catégories `SHARED_WITH_CANDIDATES`, `INTERNAL_ORG`, `CANDIDATE_CONFIDENTIAL` et `DELIVERABLE`, et doit correspondre au programme du document porteur (FK composite). `FileAsset.applicationId` est obligatoire pour `CANDIDATE_CONFIDENTIAL`/`DELIVERABLE` et doit correspondre au dossier porteur (FK composite). `PUBLIC_MEDIA` reste sans `applicationId`.
 3. `businessCategory = PUBLIC_MEDIA` est la seule catégorie autorisée à `PUBLIC_CDN` ; toute autre catégorie sur `PUBLIC_CDN` est refusée par le service et signalée en audit.
 4. Un changement de `businessCategory` ou de `storageClass` est une opération administrative auditée ; il ne déplace pas physiquement le fichier sans job dédié.
 5. **Pas de déduplication partagée.** Un même contenu binaire (même `checksum`) peut exister dans deux `FileAsset` distincts ; la déduplication physique éventuelle relève du stockage, jamais du partage d'une ligne `FileAsset` entre deux documents.
@@ -642,7 +764,7 @@ Le trigger est différé : il autorise une transaction qui insère d'abord le do
 4. **Analyse antivirus et quarantaine.** Tout fichier est écrit d'abord sous une clé de quarantaine (`quarantine/...`) avec `scanStatus = PENDING` et `quarantinedAt`. Il n'est servi qu'après passage à `CLEAN`. Un fichier `INFECTED`/`FAILED` reste bloqué, n'est jamais téléchargeable, et est signalé ; `scanEngine`, `scanResult` et `scannedAt` sont conservés pour l'audit.
 5. **Suppression logique puis physique.** `deletedAt`/`deletedById` marquent la suppression ; `purgeAfter` planifie la purge physique selon la politique de conservation, après vérification qu'aucune obligation légale (`retentionExceptions`) ne l'exige. La suppression logique est immédiate, la purge physique est un job séparé et audité.
 6. **URLs signées courtes.** Pour un stockage objet, l'URL signée est générée à la demande, de courte durée, et n'est jamais persistée en base. Une URL signée ne contourne jamais le contrôle de permission : elle est émise après ce contrôle.
-7. **Isolement.** Un `FileAsset` n'est rattaché qu'à un seul propriétaire logique (`ProgramDocument` **ou** `ApplicationDocument`). Les liens croisés entre programmes sont refusés par le service ; l'exclusivité inter-tables est garantie par les triggers différés décrits ci-dessus.
+7. **Isolement.** Un `FileAsset` n'est rattaché qu'à un seul propriétaire logique (`ProgramDocument` **ou** `ApplicationDocument`). L'exclusivité inter-tables est garantie par le verrou et le trigger différé décrits ci-dessus ; l'appartenance au programme et au dossier est garantie par les FK composites. Le service conserve un contrôle en amont pour produire un message métier, sans jamais remplacer la garantie SQL.
 8. **Fichiers existants dans `public/uploads`.** Aucun déplacement tant que le backend de stockage privé et le fournisseur antivirus ne sont pas arbitrés (O2/O11). L'inventaire est en lecture seule : checksum, propriétaire probable, sensibilité. Les fichiers sans donnée personnelle peuvent rester publics. Les fichiers liés à un candidat sont **signalés** et leur accès restreint ; leur migration physique est planifiée après décision, jamais improvisée pendant la Phase 2.1.
 
 #### `ProgramDocument`
@@ -651,8 +773,8 @@ Index : `@@index([programId, createdAt])`, `@@index([stageId])`, `@@index([activ
 Document descendant : organisation → candidats. La visibilité `CANDIDATE` déclenche l'accès depuis l'espace candidat. `visibility = PUBLIC` n'est autorisé que si le `FileAsset` associé a `storageClass = PUBLIC_CDN` ; un document `PRIVATE_ORG` ne peut pas être marqué public par simple changement de visibilité (contrôle serveur).
 
 #### `ApplicationDocument`
-`id`, `applicationId`, `candidateId?`, `uploadedByUserId?`, `fileAssetId @unique`, `category?`, `documentType?`, `direction DocumentDirection @default(CANDIDATE_TO_ORG)`, `visibility DocumentVisibility @default(STAFF)`, `status @default("SUBMITTED")`, `version @default(1)`, `supersedesId?`, `deliverableSubmissionId?`, `dropboxId?`, `createdAt`, `updatedAt`.
-Index : `@@index([applicationId, createdAt])`, `@@index([candidateId])`, `@@index([deliverableSubmissionId])`, `@@index([dropboxId])`.
+`id`, `applicationId`, `programId` *(dénormalisé pour l'intégrité de portée)*, `candidateId?`, `uploadedByUserId?`, `fileAssetId @unique`, `category?`, `documentType?`, `direction DocumentDirection @default(CANDIDATE_TO_ORG)`, `visibility DocumentVisibility @default(STAFF)`, `status @default("SUBMITTED")`, `version @default(1)`, `supersedesId?`, `deliverableSubmissionId?`, `dropboxId?`, `createdAt`, `updatedAt`.
+Index : `@@index([applicationId, createdAt])`, `@@index([programId])`, `@@index([candidateId])`, `@@index([deliverableSubmissionId])`, `@@index([dropboxId])`.
 Chaque dépôt crée une nouvelle version ; l'ancienne reste consultable via `supersedesId`. Les pièces de candidature utilisent `storageClass = PRIVATE_CANDIDATE` et ne sont jamais servies depuis un chemin public. Le service de téléchargement revérifie `applicationId`, `candidateId` et le scope de l'appelant.
 
 #### `DeliverableRequest`
@@ -714,7 +836,24 @@ Le journal est append-only. Aucune Server Action ne doit exposer une mise à jou
 | `FormResponse` | **Conservé, enrichi** | `copiedFromId?` pour les copies explicites ; `@@unique([id, formId])` pour la FK composite ; la réponse principale d'un dossier reste unique via `ProgramApplicationResponse`. |
 | `User` | **Conservé, relations ajoutées** | Organisations, membres de programme, candidat, revues, décisions, audit, fichiers. `emailVerified` existe mais n'est pas garanti par Credentials : aucune confiance implicite. |
 | `OrganizationInvitation` / `ProgramInvitation` | **Nouveaux, jetons hachés** | `tokenHash @unique` au lieu de `token` ; expiration, usage unique, révocation, préfixe de lookup. |
-| `EventInvitation` | **Conservé, non modifié** | Précédent fonctionnel (invitation par e-mail) mais **pas** modèle de jeton : son `token` en clair reste inchangé et n'est pas repris. Aucune migration de données. |
+| `EventInvitation` | **Conservé, non modifié** | Jeton en clair (`token`, ligne 616) mais **jamais validé par le code** : voir l'audit C18 ci-dessous. Aucun modèle de jeton à reprendre, aucune migration de données. |
+
+#### `EventInvitation.token` — audit réel [C18]
+
+**Preuves lues dans le dépôt (aucune base interrogée).**
+
+| Question | Constat | Preuve |
+|---|---|---|
+| Le jeton est-il utilisé ? | **Non.** Aucune lecture ni comparaison de `token` n'existe. | `app/api/notifications/[notificationId]/accept/route.ts:29` et `decline/route.ts:29` cherchent par `id`; `app/api/events/[id]/admins/route.ts:32,69,145,150` utilisent `eventId`/`email`/`id`. Aucun fichier `app/**` dont le nom contient « invit » ; aucune occurrence `where: { token }`. |
+| Durée de validité | **Aucune.** Pas de champ `expiresAt`. | Modèle `EventInvitation` (lignes 608-623) : `status`, `token`, `createdAt`, `updatedAt` seulement. |
+| Révocation | **Par suppression de ligne** uniquement. | `DELETE /api/events/[id]/admins` : `deleteMany({ where: { eventId, email } })` ou `delete({ where: { id: invitationId } })`. Un `upsert` remet `status = "PENDING"` et **conserve le même `token`** (la valeur par défaut ne s'applique qu'à la création). |
+| Usage unique | **Non garanti par le jeton.** Le contrôle `status !== "PENDING"` est un *check-then-act* non atomique : deux acceptations concurrentes peuvent toutes deux lire `PENDING`. | `accept/route.ts:33-56` : lecture puis `update` inconditionnel. L'ajout de l'admin étant un `connect`, le doublon est idempotent, mais la course n'est pas empêchée par le jeton. |
+| Opérations de validation | Aucune validation de jeton. La seule « validation » est la possession de la notification et le statut `PENDING`. | `data.type === "EVENT_ADMIN"` + `invitationId` + `notification.userId === session.user.id`. |
+| Exposition | Le jeton est renvoyé tel quel par `GET /api/events/[id]/admins`, qui exige une session mais **ne vérifie pas l'appartenance de l'appelant à l'événement**. | `admins/route.ts:32-40` : `findMany` complet, `invitations` sérialisées sans `select`. |
+
+**Conséquence.** Le jeton est aujourd'hui un **secret mort** : généré, stocké en clair, exposé, jamais vérifié. Il ne peut donc pas servir de preuve d'authentification, mais il constitue une fuite d'information réelle (jetons, e-mails, permissions, statuts) tant que la route `GET` reste permissive. Le risque est classé **Moyen**, pas « faible » : son impact nul *aujourd'hui* dépend entièrement de l'absence d'un futur chemin de validation. Toute réutilisation ultérieure de ce champ, ou tout ajout d'un lien contenant `token`, en ferait un risque **Élevé**.
+
+**Décisions.** `EventInvitation` reste **strictement inchangé** dans cette mission (ni colonne, ni contrainte, ni code). Les quatre nouveaux modèles (`OrganizationInvitation`, `ProgramInvitation`, `CandidateEmailVerification`, `ApplicationAccessToken`) sont créés directement en `tokenHash` et ne reprennent ni ce champ ni cette politique. La correction de la route `GET` et l'éventuelle conversion de `EventInvitation` sont des sujets séparés, hors périmètre, à traiter avant toute mise en production.
 | `OrganizationProfile` | **Conservé, non transformé en tenant** | Reste une fiche publique 1:1. `Organization` est le vrai tenant. |
 | `ProgramType` | **Étendu** | Ajout `HACKATHON`, `BOOTCAMP`, `MENTORING`, `OTHER` (valeurs additives). |
 
@@ -792,7 +931,7 @@ Cette section regroupe les corrections demandées par la revue technique et dist
 | C6 | Statut canonique unique garanti par FK composite `(statusId, programId, status)` et opération unique `changeApplicationStatus` | Base + service |
 | C7 | Identité : `User.emailVerified` réel, mais Credentials non vérifiant ; aucune confiance implicite ; `emailVerificationSource` | Service |
 | C8 | Séparation explicite **catégorie métier / classe technique** de fichiers, quarantaine et protection de l'existant | Schéma + service |
-| C9 | Ordre de priorité des permissions formalisé (deny > grant > rôle > refus), scope comme filtre obligatoire | Service |
+| C9 | Ordre de priorité des permissions formalisé (restrictions système > propriétaire sans scope > membre actif > deny > grant > rôle > refus), scope comme filtre obligatoire | Service |
 
 #### Invariants garantis au niveau SQL
 
@@ -808,13 +947,13 @@ Cette section regroupe les corrections demandées par la revue technique et dist
 | Un e-mail vérifié n'appartient qu'à un `Candidate` | index unique partiel `("emailNormalized") WHERE "emailVerifiedAt" IS NOT NULL` |
 | Une décision finale unique par dossier | index unique partiel `("applicationId") WHERE "isFinal"` |
 | Un slot de réponse unique par formulaire et par dossier | `UNIQUE ("applicationId", "programFormId", "responseIndex")` |
-| Un `FileAsset` n'appartient qu'à un seul document, dans une seule des deux tables | `fileAssetId @unique` dans chaque table + triggers différés inter-tables (C12) |
+| Un `FileAsset` n'appartient qu'à un seul document, dans une seule des deux tables | `fileAssetId @unique` dans chaque table + verrou et triggers différés inter-tables (C12/C17) |
 
 #### Invariants non exprimables par une simple contrainte de colonne
 
 | Invariant | Raison | Contrôle |
 |---|---|---|
-| Un dossier `SUBMITTED` possède **au moins une** réponse principale | Une contrainte de colonne ne peut pas compter les lignes | comptage transactionnel `COUNT(*) = 1` ; **double trigger différé** pour une garantie SQL (C11) |
+| Un dossier `SUBMITTED` possède **au moins une** réponse principale | Une contrainte de colonne ne peut pas compter les lignes | verrou du dossier + comptage transactionnel `COUNT(*) = 1` ; **double trigger différé** pour une garantie SQL (C11/C16) |
 | Un dossier `SUBMITTED` est complet | Dépend des champs, de la configuration et des formulaires requis | service `validateApplicationCompleteness` |
 | Le mode `SINGLE` impose `responseIndex = 0` | La contrainte d'unicité ignore `ProgramForm.collectionMode` (autre table) | trigger ou service ; contrôle de `collectionMode` avant insertion |
 | Un `FileAsset` n'est servi qu'après `CLEAN` | Dépend du moteur d'analyse externe | service de téléchargement + `scanStatus` |
@@ -877,6 +1016,8 @@ CREATE UNIQUE INDEX "ProgramStatus_one_default_per_canonical"
 
 Un trigger placé uniquement sur `ProgramApplicationResponse` ne couvre pas le chemin où un dossier passe à `SUBMITTED` **sans insertion ni modification de réponse** : il ne verrait alors aucune ligne et laisserait passer un dossier incohérent. Il ne couvre pas non plus l'insertion directe d'un dossier déjà `SUBMITTED` (reconstruction `STAFF`). Pour prétendre à une garantie SQL complète, il faut **deux triggers différés**, sur les réponses **et** sur le dossier :
 
+**[C16 — DÉCISION] `applicationId` est immuable après création.** Déplacer une réponse d'un dossier à un autre n'est pas une opération métier légitime : elle contournerait l'historique, les snapshots et l'audit du dossier source. Une réponse mal rattachée doit être supprimée puis recréée dans une transaction explicite, jamais déplacée par un `UPDATE`. Cette décision supprime le cas où deux dossiers seraient concernés par une même écriture et rend l'ordre des verrous trivial.
+
 ```sql
 CREATE OR REPLACE FUNCTION assert_primary_response_count() RETURNS trigger AS $$
 DECLARE
@@ -885,13 +1026,35 @@ DECLARE
   v_status         "ApplicationStatus";
 BEGIN
   IF TG_TABLE_NAME = 'ProgramApplicationResponse' THEN
-    v_application_id := COALESCE(NEW."applicationId", OLD."applicationId");
+    IF TG_OP = 'DELETE' THEN
+      v_application_id := OLD."applicationId";
+    ELSE
+      -- Invariant : applicationId ne change jamais après création.
+      IF TG_OP = 'UPDATE' AND NEW."applicationId" IS DISTINCT FROM OLD."applicationId" THEN
+        RAISE EXCEPTION 'applicationId est immuable pour la réponse %', NEW."id"
+          USING HINT = 'Supprimer la réponse erronée et la recréer sur le bon dossier dans une transaction explicite.';
+      END IF;
+      v_application_id := NEW."applicationId";
+    END IF;
   ELSE
+    IF TG_OP = 'DELETE' THEN
+      RETURN NULL; -- suppression du dossier : les réponses sont supprimées en cascade
+    END IF;
     v_application_id := NEW."id";
   END IF;
 
+  IF v_application_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  -- Verrou de la ligne parente AVANT tout comptage : sérialise les écrivains concurrents.
+  PERFORM 1 FROM "ProgramApplication" WHERE "id" = v_application_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN NULL; -- dossier supprimé dans la même transaction
+  END IF;
+
   SELECT "status" INTO v_status FROM "ProgramApplication" WHERE "id" = v_application_id;
-  IF v_status IS NULL OR v_status = 'DRAFT' THEN
+  IF v_status = 'DRAFT' THEN
     RETURN NULL; -- un brouillon peut n'avoir aucune réponse principale
   END IF;
 
@@ -912,16 +1075,39 @@ AFTER INSERT OR UPDATE OR DELETE ON "ProgramApplicationResponse"
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION assert_primary_response_count();
 
--- Chemin 2 : changement de statut du dossier (dont DRAFT → SUBMITTED et reconstruction STAFF)
+-- Chemin 2 : insertion du dossier et changement de statut (DRAFT → SUBMITTED, reconstruction STAFF)
 CREATE CONSTRAINT TRIGGER "ProgramApplication_exactly_one_primary"
 AFTER INSERT OR UPDATE OF "status" ON "ProgramApplication"
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION assert_primary_response_count();
 ```
 
-Les deux triggers sont `DEFERRABLE INITIALLY DEFERRED` : la vérification a lieu au `COMMIT`, ce qui autorise l'ordre « dossier puis réponses » ou l'inverse dans une même transaction. Ils couvrent l'insertion, la modification et la suppression des réponses, ainsi que l'insertion et le changement de statut du dossier.
+Les deux triggers sont `DEFERRABLE INITIALLY DEFERRED` : la vérification a lieu au `COMMIT`, ce qui autorise l'ordre « dossier puis réponses » ou l'inverse dans une même transaction. Ils couvrent l'insertion, la modification, la suppression et le déplacement interdit des réponses, ainsi que l'insertion et le changement de statut du dossier.
 
-**Si l'un des deux triggers n'est pas retenu, la garantie n'est plus SQL** : elle repose alors **obligatoirement** sur la transaction métier de §5.1, qui verrouille le dossier, vérifie le formulaire principal, insère les réponses et exécute `COUNT(*) = 1` avant `COMMIT`. Le document ne doit jamais présenter une garantie applicative comme une garantie SQL.
+**Stratégie de concurrence (à ne pas confondre avec un simple `COUNT`).** Un `COUNT(*)` isolé ne protège de rien : deux transactions peuvent compter zéro avant que l'une des deux n'insère. La garantie repose sur trois mécanismes complémentaires :
+
+1. **Verrou du dossier parent.** Toute écriture (insertion de réponse, bascule `isPrimary`, transition de statut) acquiert d'abord `SELECT … FROM "ProgramApplication" WHERE id = :id FOR UPDATE`. C'est ce verrou — et non le comptage — qui sérialise les écrivains. Le service applique le même verrou avant d'écrire ; le trigger le reprend comme filet de sécurité.
+2. **Index unique partiel.** `("applicationId") WHERE "isPrimary" = true` rejette la seconde réponse principale au niveau de l'index, y compris entre transactions concurrentes : la seconde insertion attend la fin de la première.
+3. **Trigger différé au `COMMIT`.** Sous `READ COMMITTED`, chaque instruction prend un nouveau snapshot. Après l'attente du verrou, le `SELECT COUNT(*)` du trigger voit donc les écritures validées par la transaction concurrente, puis vérifie `= 1` sur l'état final. Le différé autorise l'ordre dossier → réponses dans une même transaction sans faux positif.
+
+**Si `applicationId` devait un jour devenir modifiable**, il faudrait verrouiller **les deux dossiers** `OLD.applicationId` et `NEW.applicationId`, dans l'ordre lexicographique croissant des identifiants, puis exécuter le comptage sur chacun. Cette variante n'est pas retenue.
+
+**Si l'un des deux triggers n'est pas retenu, la garantie n'est plus SQL** : elle repose alors **obligatoirement** sur la transaction métier de §5.1, qui verrouille le dossier (`FOR UPDATE`), vérifie le formulaire principal, insère les réponses et exécute `COUNT(*) = 1` avant `COMMIT`. Un comptage sans verrou préalable du parent est explicitement insuffisant.
+
+**Tests PostgreSQL obligatoires (deux sessions concurrentes).**
+
+| # | Scénario | Attendu |
+|---:|---|---|
+| 1 | `DRAFT` avec 0 réponse principale | Accepté |
+| 2 | `SUBMITTED` avec 0 réponse principale, dans la même transaction | Rejet au `COMMIT` |
+| 3 | Seconde réponse `isPrimary = true` sur le même dossier | Rejet par l'index partiel |
+| 4 | `UPDATE` de `applicationId` d'une réponse | Rejet immédiat (immuable) |
+| 5 | `DELETE` de la réponse principale d'un dossier `SUBMITTED` | Rejet au `COMMIT` |
+| 6 | Deux sessions insèrent une réponse principale sur le même dossier | La seconde attend, puis échoue ; une seule survit |
+| 7 | Transition `DRAFT → SUBMITTED` sans réponse principale | Rejet au `COMMIT` |
+| 8 | Insertion directe d'un dossier `SUBMITTED` (reconstruction `STAFF`) avec sa réponse | Accepté si exactement une principale |
+| 9 | Insertion du dossier et de la réponse dans l'ordre inverse | Accepté (triggers différés) |
+| 10 | Deux dossiers distincts modifiés en parallèle | Aucun blocage croisé (verrous disjoints) |
 
 **Trigger de mode `SINGLE` (ou contrôle service équivalent) :** avant insertion, lire `ProgramForm.collectionMode` ; si `SINGLE`, forcer `responseIndex = 0` et refuser toute seconde ligne. Si `REPEATABLE`, attribuer `responseIndex = COALESCE(MAX(responseIndex) + 1, 0)` sous verrou.
 
@@ -1040,7 +1226,7 @@ Le trigger sur `ProgramApplicationResponse` seul est **insuffisant** : il ne voi
 | `ProgramInvitation` | À créer | idem |
 | `CandidateEmailVerification` | À créer | idem, à usage unique |
 | `ApplicationAccessToken` | À créer | `tokenHash @unique`, expiration, `maxUses`, révocation, rotation |
-| `EventInvitation` | **Existe, intact** | `token` en clair conservé ; **aucune modification dans cette mission** |
+| `EventInvitation` | **Existe, intact** | `token` en clair conservé, **jamais validé par le code** (C18) ; aucune modification dans cette mission |
 
 Règles maintenues : génération `crypto.randomBytes(32)` base64url, HMAC-SHA-256 côté serveur, comparaison à temps constant, aucun jeton brut dans les logs, aucune recopie d'un ancien jeton en clair dans `tokenHash`. Pour les nouveaux modèles, il n'y a rien à migrer ; pour les tables historiques hors périmètre, toute conversion future exigerait une révocation/renouvellement, jamais une copie.
 
@@ -1060,6 +1246,77 @@ La règle unique est en §4.6. Résumé : le propriétaire (`Program.userId`) a 
 | Propriétaire non bloqué par un deny de membre | **Applicatif** (§4.6) |
 | Scope obligatoire pour grants/rôles | **Applicatif** (résolveur unique) |
 | Modules désactivés / membres inactifs | **Applicatif** |
+| Absence de fusion automatique | **Applicatif** + configuration OAuth |
+
+### 3.15 Corrections révision 5 (C15–C19)
+
+Cette section clôt les points laissés ouverts par la revue précédente. Elle ne réintroduit pas de nouveaux modèles : elle précise le backfill, la concurrence, l'exclusivité des fichiers, l'audit des invitations et la centralisation des permissions.
+
+#### C15 — Backfill `ProgramForm.isPrimary`
+
+- Ordre imposé : **A.2** (colonne, `@default(false)`) → **B.1** (backfill) → **A.3** (index partiel).
+- Précontrôle bloquant : pour chaque `Program.formId` non nul, il doit exister **exactement une** ligne `ProgramForm(programId, formId)`. Absence, ambiguïté ou doublon → exception, migration annulée, résolution manuelle.
+- Backfill idempotent : le couple référencé passe à `true`, les autres lignes du même programme à `false`, filtré par `IS DISTINCT FROM`.
+- Postcontrôle bloquant : exactement un `isPrimary = true` par programme avec `formId`.
+- Programmes sans `formId` : aucun principal déduit ; signalés pour désignation explicite. Aucune création de formulaire, aucun choix arbitraire.
+- Rejeu : zéro ligne modifiée, contrôles rejoués à l'identique.
+
+#### C16 — Cohérence et concurrence de la réponse principale
+
+- `ProgramApplicationResponse.applicationId` est **immuable** : tout `UPDATE` qui le change est rejeté. Le cas « deux dossiers concernés » disparaît.
+- Le dossier parent est verrouillé (`FOR UPDATE`) **avant** le comptage. Le `COUNT(*)` seul n'est jamais présenté comme une garantie.
+- Déclencheurs différés sur les réponses (`INSERT/UPDATE/DELETE`) et sur le dossier (`INSERT/UPDATE OF status`) ; contrôle final au `COMMIT`.
+- Verrous déterministes, `READ COMMITTED`, reprise sur `40P01`/`40001`.
+- Dix tests PostgreSQL concurrents listés en §3.13.
+
+#### C17 — Exclusivité de propriété des fichiers
+
+- Verrou `pg_advisory_xact_lock(hashtextextended(fileAssetId))` + `SELECT … FOR UPDATE` sur `FileAsset`, dans l'ordre trié des identifiants (OLD et NEW pour un `UPDATE OF fileAssetId`).
+- Le verrou couvre l'absence de ligne et sérialise les deux tables ; la vérification `EXISTS` voit ensuite les écritures validées.
+- Catégorie métier contrôlée selon la table porteuse (`ProgramDocument` vs `ApplicationDocument`).
+- FK composites de portée : `(fileAssetId, programId)` et `(fileAssetId, applicationId)` vers `FileAsset`, plus `FileAsset(applicationId, programId) → ProgramApplication(id, programId)`.
+- `CHECK FileAsset_scope_coherent` : `programId`/`applicationId` obligatoires selon la catégorie, ce qui empêche le contournement `MATCH SIMPLE`.
+- **Exclusivité ≠ obligation** : un asset peut exister sans propriétaire pendant l'upload, la quarantaine et l'analyse ; l'obligation naît au rattachement ; les orphelins sont purgés après `purgeAfter`.
+- Dix tests concurrents listés en §3.8.
+
+#### C18 — `EventInvitation.token`
+
+- Jeton **jamais validé** par le code (acceptation par `id`, liste par `eventId`, suppression par `id`/`email`).
+- Aucune expiration, aucune révocation autre que la suppression de ligne, usage unique non atomique, jeton exposé par `GET /api/events/[id]/admins`.
+- Risque **Moyen** aujourd'hui, **Élevé** si un chemin de validation apparaît. Modèle inchangé ; quatre nouveaux systèmes en `tokenHash` dès leur création.
+
+#### C19 — Permissions centralisées
+
+- Un seul résolveur `resolveProgramAccess` ; ordre à 12 niveaux incluant compte, module, gel légal/audit, archivage, propriétaire, membre actif, deny, grant, rôle, scope.
+- Propriétaire : accès total sans scope, non bloqué par un deny de membre, mais soumis aux restrictions système.
+- Scopes obligatoires pour les permissions scopées ; scope absent/révoqué = aucun droit ; ressource d'un autre programme = 404.
+- Centralisation **à implémenter** : le code actuel (façade `access.ts`, 21 actions propriétaire-only) ne la contient pas encore.
+
+#### Décisions O14 et O19
+
+| Question | Décision retenue | Validation restante |
+|---|---|---|
+| **O14** — garantie « exactement une » réponse principale | **Deux triggers différés** (réponses + dossier) + `applicationId` immuable + verrou parent. Garantie SQL complète si les deux triggers sont installés ; sinon garantie applicative par transaction verrouillée. | Exécuter les 10 tests concurrents de §3.13 sur une base PostgreSQL temporaire, avant application. |
+| **O19** — exclusivité de propriété des fichiers | **Verrou + triggers inter-tables** (pas de table polymorphe). Exclusivité SQL ; obligation de rattachement applicative au `COMMIT`. La table d'attachement unique reste une alternative non retenue. | Exécuter les 10 tests concurrents de §3.8 sur une base temporaire. |
+
+Une migration de test sur base PostgreSQL temporaire suffit à trancher ; aucun de ces deux points ne bloque la préparation du schéma.
+
+#### Ce qui est SQL, ce qui est applicatif (révision 5)
+
+| Invariant | Niveau |
+|---|---|
+| Appartenance du statut au même programme (`statusId` non nul) | **SQL** (FK 3 colonnes) |
+| Au plus une réponse principale | **SQL** (index partiel) |
+| `applicationId` d'une réponse immuable | **SQL** (trigger) |
+| Exactement une réponse principale sur tous les chemins | **SQL** si les 2 triggers sont installés, sinon **applicatif** (transaction verrouillée) |
+| Sérialisation des écrivains concurrents sur un dossier | **SQL** (`FOR UPDATE` dans le trigger) + verrou service |
+| Exclusivité d'un `FileAsset` entre les deux tables | **SQL** (advisory lock + `FOR UPDATE` + triggers différés) |
+| Pas de réutilisation d'un `FileAsset` | **SQL** (`fileAssetId @unique` par table + trigger inter-tables) |
+| Appartenance du fichier au programme/dossier | **SQL** (FK composites + `CHECK`) |
+| Asset orphelin temporaire autorisé, purge après `purgeAfter` | **Applicatif** (job) |
+| Propriétaire non bloqué par un deny de membre | **Applicatif** (§4.6) |
+| Scope obligatoire pour grants/rôles | **Applicatif** (résolveur unique) |
+| Modules désactivés / membres inactifs / gel / archivage | **Applicatif** |
 | Absence de fusion automatique | **Applicatif** + configuration OAuth |
 
 ---
@@ -1187,13 +1444,13 @@ export async function assertApplicationAccess(
 
 Règles de résolution :
 
-1. `program.userId === userId` → `OWNER` legacy, toutes permissions.
+1. `program.userId === userId` → propriétaire, toutes permissions, sans scope, mais **soumis aux restrictions système** (compte, module, archivage, gel).
 2. Sinon, lignes `ProgramMember` actives et non expirées → union des permissions des rôles. **Le rôle d'organisation `OWNER`/`ADMIN` n'ajoute aucune permission de programme par lui-même.**
-3. Appliquer `permissions` (grants) et `deniedPermissions` (denies) ; un deny explicite gagne toujours.
+3. Appliquer `permissions` (grants) et `deniedPermissions` (denies) ; pour un membre, un deny explicite gagne toujours. Le propriétaire n'est pas concerné par un deny de membre (voir §4.6).
 4. Charger les scopes ; pour `application.view.assigned`, vérifier le scope de la candidature.
 5. `canUseLegacyModules()` est conservé temporairement, marqué `@deprecated`, jusqu'à la migration des pages historiques.
 
-Les Server Actions et routes API appellent `requireProgramPermission` — qui délègue au résolveur unique `resolveProgramAccess` (§4.6) — **avant** toute lecture sensible ou écriture. Aucune action ne doit accepter un rôle ou un `programId` non revérifié côté serveur.
+Les Server Actions et routes API appellent `requireProgramPermission` — qui délègue au résolveur unique `resolveProgramAccess` (§4.6) — **avant** toute lecture sensible ou écriture. Aucune action ne doit accepter un rôle ou un `programId` non revérifié côté serveur. **Cette centralisation est la cible de la Phase 2.3 : elle n'est pas encore implémentée** ; le code actuel filtre directement sur `program.userId`.
 
 ### 4.5 Cycle de vie des scopes et prévention de l'élévation de privilèges
 
@@ -1243,52 +1500,97 @@ Les Server Actions et routes API appellent `requireProgramPermission` — qui d�
 3. **Délégation d'organisation contrôlée.** Un `OWNER`/`ADMIN` d'organisation ne peut pas s'octroyer un rôle de programme sans passer par la même validation et la même trace qu'un autre acteur.
 4. **Dernier propriétaire.** Personne ne peut retirer le dernier propriétaire (`Program.userId`) ni le dernier membre `OWNER` d'un programme, ni le dernier `OWNER` d'une organisation.
 5. **Cohérence programme/ressource.** Un scope ou une permission ne peut jamais référencer une ressource d'un autre programme ; le serveur revérifie `programId`.
-6. **Deny prioritaire.** Un `deniedPermission` explicite l'emporte sur tout grant ou rôle, y compris pour un administrateur.
+6. **Deny prioritaire pour les membres.** Un `deniedPermission` explicite l'emporte sur tout grant ou rôle, y compris pour un administrateur **membre**. Il ne s'applique pas au propriétaire du programme, qui n'est arrêté que par les restrictions système (§4.6).
 7. **Séparation des pouvoirs.** `decision.manage` ne suffit pas à publier une décision finale ; `evaluation.submit` ne donne pas `evaluation.view.all` ; `application.view.contact` ne donne pas accès au contenu du dossier.
 8. **Tests.** Chaque rôle et chaque combinaison critique (scope absent, scope d'un autre programme, deny, expiration, dernier owner) fait l'objet d'un test d'autorisation automatisé avant mise en production.
 
-### 4.6 Règle unique de résolution des permissions
+### 4.6 Résolution centralisée des permissions [C19 — DÉCISION]
 
-**[C14 — PROPOSÉ]** Toutes les Server Actions et routes API utilisent **le même résolveur** `resolveProgramAccess`. Aucune ne réimplémente localement l'ordre de priorité.
+**Une seule règle, un seul point d'entrée.** Toute décision d'autorisation de programme — lecture, écriture, téléchargement, export, décision, invitation, audit — est rendue par `resolveProgramAccess`, exposé par `requireProgramPermission` et `assertApplicationAccess`. Aucune Server Action, aucune route API privée, aucun composant serveur ne réimplémente localement un ordre de priorité, ne teste un rôle « en passant », ni ne déduit une permission d'une relation Prisma.
 
-```
-1. Compte utilisateur désactivé / non authentifié     → REFUS (terminal)
-2. Module du programme désactivé                      → REFUS (terminal)
-3. Programme archivé et opération en écriture         → REFUS (terminal)
-4. Propriétaire du programme (Program.userId)          → ACCORD total, sans scope
-5. Membre inactif / suspendu / retiré / expiré        → REFUS (aucun droit de membre)
-6. deniedPermissions contient la permission           → REFUS (terminal)
-7. permissions (grant explicite)                      → ACCORD, puis filtre de scope
-8. Rôles ProgramMember actifs portent la permission   → ACCORD, puis filtre de scope
-9. Rôle d'organisation (OrganizationRole)             → AUCUN EFFET
-10. Défaut                                            → REFUS
-```
-
-**Règles associées, sans exception :**
-
-- **Le propriétaire a accès à toutes les ressources de son programme, indépendamment des scopes.** Il n'a pas besoin d'un `ProgramMember` ni d'un `ProgramMemberScope`.
-- **Un refus explicite ne bloque pas le propriétaire.** `deniedPermissions` est une limite appliquée aux membres ; l'appliquer au propriétaire permettrait de verrouiller un programme contre son propre responsable. L'UI interdit d'ailleurs de créer un deny sur la ligne du propriétaire. Seules les restrictions système (niveaux 1 à 3) s'appliquent à lui.
-- **Les restrictions système restent prioritaires sur tout le monde**, propriétaire compris : compte désactivé, module désactivé, programme archivé en lecture seule, obligation légale ou gel d'audit.
-- **Les scopes sont obligatoires pour les membres et les bénéficiaires d'un grant**, mais uniquement pour les ressources scopées. Une permission globale (`program.view`, `program.edit`) ne requiert pas de scope ; `application.view.assigned`, `application.documents.view`, `evaluation.submit` en requièrent un.
-- **Un scope absent ne vaut jamais « toutes les ressources ».** Un scope `revokedAt` non nul ou expiré est traité comme absent, sans cache.
-- **Un membre inactif n'a aucun droit**, même si son `permissions` JSON contient encore des grants : le statut du membre est évalué avant les grants et les denies.
-- **Une permission révoquée est effective immédiatement** : la révocation supprime l'entrée du JSON ou passe le scope à révoqué, et invalide le cache.
-- **OWNER est un rôle de membre, pas la propriété.** Il ne confère jamais `Program.userId` ; seul le propriétaire courant peut transférer la propriété, explicitement et avec audit. `ADMIN` ne devient jamais propriétaire.
+**Cette centralisation n'existe pas encore dans le code.** L'état réel est : `lib/programs/access.ts` est une façade `OWNER`/`MANAGER`/`EVALUATOR`, et les 21 Server Actions de `app/programs/actions.ts` filtrent directement sur `program.userId`. La règle ci-dessous est **la cible à implémenter en Phase 2.3** ; elle ne doit pas être présentée comme déjà en place.
 
 ```ts
-// lib/programs/authorization.ts — pseudo-code normatif
-function resolveProgramAccess(ctx, permission, resource?) {
-  if (!ctx.userActive) return DENY;
-  if (isModuleDisabled(ctx.program, permission)) return DENY;
-  if (ctx.program.archivedAt && isWrite(permission)) return DENY;
-  if (ctx.program.userId === ctx.userId) return ALLOW;      // propriétaire : sans scope
-  if (!ctx.memberActive) return DENY;                        // statut + expiresAt
-  if (ctx.member.deniedPermissions.includes(permission)) return DENY;
+// lib/programs/authorization.ts — signature cible, non encore implémentée
+type Decision = { allowed: true } | { allowed: false; reason: DenyReason; status: 401 | 403 | 404 };
+
+function resolveProgramAccess(
+  ctx: ProgramAccessContext,   // user, program, member?, scopes, roles, flags système
+  permission: ProgramPermission,
+  resource?: ResourceRef,      // { type, id } pour les permissions scopées
+): Decision;
+```
+
+**Ordre unique et déterministe.** Le premier niveau qui tranche gagne ; le doute profite au refus.
+
+```
+ 1. Non authentifié                                      → REFUS 401 (terminal)
+ 2. Compte utilisateur inactif, bloqué, désactivé        → REFUS 403 (terminal)
+ 3. Module du programme désactivé pour cette permission  → REFUS 403 (terminal)
+ 4. Gel légal / gel d'audit / obligation de conservation → REFUS 403 sur les opérations gelées
+ 5. Programme archivé et opération en écriture           → REFUS 403 (terminal)
+ 6. Propriétaire du programme (Program.userId)           → ACCORD total, sans scope
+ 7. Membre absent / inactif / suspendu / retiré / expiré → REFUS 403 (aucun droit de membre)
+ 8. deniedPermissions contient la permission             → REFUS 403 (terminal pour le membre)
+ 9. Permissions explicites du membre (grant)             → ACCORD, puis filtre de scope
+10. Rôles ProgramMember actifs portent la permission      → ACCORD, puis filtre de scope
+11. Rôle d'organisation (OrganizationRole)                → AUCUN EFFET
+12. Défaut                                                → REFUS 403
+```
+
+**Traitement explicite de chaque cas exigé.**
+
+| Cas | Règle | Niveau |
+|---|---|---|
+| **Module désactivé** | Une permission rattachée à un module désactivé (`APPLICATIONS`, `SELECTION`, `DOCUMENTS`, `COMMUNICATION`, `WORKFLOW`, `TEAM`, `AUDIT`) est refusée, même au propriétaire. Les permissions globales (`program.view`, `program.edit`) restent disponibles. | 3 — système |
+| **Compte inactif ou bloqué** | Session absente, compte désactivé (**champ cible à créer : le schéma actuel n'a pas de `disabledAt`**) ou compte non vérifié lorsque requis : refus terminal avant toute lecture. Un jeton candidat ne contourne pas ce contrôle pour un compte lié. | 2 — système |
+| **Programme archivé / lecture seule** | Lecture autorisée selon les permissions ; toute écriture (statut, décision, document, invitation, configuration) refusée. La réactivation est une opération propriétaire auditée. | 5 — système |
+| **Restrictions de sécurité** | Les drapeaux système (compte, module, archivage, gel) sont évalués **avant** la propriété et ne peuvent être neutralisés par aucun rôle, grant, deny ou scope. | 1–5 |
+| **Gel légal ou gel d'audit** | Des drapeaux cibles de gel (**à définir dans `ProgramConfiguration` ; non présents aujourd'hui**) bloquent les opérations destructives (suppression, purge, anonymisation, écrasement d'audit) et, si le gel le précise, toute écriture. Ils ne masquent pas les lectures nécessaires à l'audit et priment sur le propriétaire pour les opérations gelées. | 4 — système |
+| **Propriétaire** | Accès complet à toutes les ressources du programme, **sans `ProgramMember` ni scope**. N'est **pas** bloqué par un deny de membre. Seules les restrictions système (1–5) s'appliquent. | 6 |
+| **Membre actif** | `status = ACTIVE` **et** `expiresAt` nul ou futur. Un membre suspendu, retiré, expiré ou révoqué n'a aucun droit, même si son JSON contient encore des grants. | 7 |
+| **Refus explicite** | `deniedPermissions` est terminal pour le membre et l'emporte sur tout grant ou rôle, y compris `ADMIN`. Il est ignoré pour le propriétaire. L'UI interdit de créer un deny sur la ligne du propriétaire. | 8 |
+| **Autorisation explicite** | `permissions` (grant nominatif) accorde la permission, puis passe le filtre de scope si la permission est scopée. | 9 |
+| **Rôle et périmètre** | Les rôles `ProgramMemberRole` actifs accordent l'union de leurs permissions, puis le même filtre de scope. Un rôle d'organisation n'ajoute rien. | 10–11 |
+
+**Périmètres (scopes).**
+
+- Le scope est **obligatoire** pour toute permission scopée : `application.view.assigned`, `application.documents.view`, `evaluation.submit`, `evaluation.view.all` en mode assigné, `decision.manage` sur un tour. Il est **inutile** pour les permissions globales (`program.view`, `program.edit`, `program.team.manage`, `audit.view`).
+- **Un scope absent ne vaut jamais « toutes les ressources ».** Un scope `revokedAt` non nul ou expiré est traité comme absent, immédiatement et sans cache.
+- Un scope ne peut référencer qu'une ressource du **même programme**. Un identifiant d'un autre programme produit un **404**, pas un 403, pour ne pas révéler son existence.
+- Le filtre de scope s'applique **en base** (clause `WHERE`), pas après chargement, pour éviter les fuites par pagination ou agrégation.
+
+**Centralisation et chemins alternatifs.**
+
+1. **Un seul import autorisé** pour l'autorisation : `requireProgramPermission`, `assertApplicationAccess` ou `resolveProgramAccess`. Toute lecture directe de `programMember`, `programMemberScope` ou `program.userId` à des fins d'autorisation hors de `lib/programs/authorization.ts` est interdite.
+2. **Server Actions et routes API privées** passent par ce mécanisme **avant** toute lecture sensible ou écriture. Le contrôle dans un composant, un layout, un middleware de rendu ou une Server Action « spéciale » ne remplace jamais le contrôle serveur de la ressource.
+3. **Les routes publiques** (soumission de formulaire, téléchargement par jeton candidat) ont leur propre résolveur, mais il applique les mêmes invariants : ressource appartenant au programme attendu, jeton valide, statut compatible, aucun accès croisé.
+4. **Aucun « bypass propriétaire » local.** `if (program.userId === userId)` recopié dans une action est un chemin alternatif interdit : il contourne les restrictions système et l'audit.
+5. **Défense en profondeur.** Les contraintes SQL (FK composites, index partiels, triggers) protègent l'intégrité des données ; elles ne remplacent jamais l'autorisation applicative, et réciproquement.
+6. **Invalidation.** Toute modification de rôle, grant, deny, scope, statut de membre ou archivage invalide le cache d'autorisation ; une révocation est effective à la requête suivante.
+7. **Tests obligatoires.** Chaque niveau de la règle fait l'objet d'un test : compte inactif, module désactivé, programme archivé, gel légal, propriétaire avec deny de membre, membre expiré, deny vs grant, scope absent, scope révoqué, scope d'un autre programme (404), rôle d'organisation sans effet, dernier propriétaire.
+
+```ts
+// Pseudo-code normatif — l'implémentation réelle doit rester équivalente
+function resolveProgramAccess(ctx, permission, resource) {
+  if (!ctx.authenticated) return deny(401, "UNAUTHENTICATED");
+  if (!ctx.userActive) return deny(403, "USER_INACTIVE");
+  if (isModuleDisabled(ctx.program, permission)) return deny(403, "MODULE_DISABLED");
+  if (isFrozen(ctx.program, permission, resource)) return deny(403, "LEGAL_OR_AUDIT_HOLD");
+  if (ctx.program.archivedAt && isWrite(permission)) return deny(403, "PROGRAM_ARCHIVED");
+
+  if (ctx.program.userId === ctx.userId) return allow();          // propriétaire : sans scope
+
+  if (!ctx.memberActive) return deny(403, "MEMBER_INACTIVE");      // statut + expiresAt
+  if (ctx.member.deniedPermissions.includes(permission)) return deny(403, "EXPLICIT_DENY");
+
   const granted = ctx.member.permissions.includes(permission)
-    || ctx.roles.some((r) => ROLE_PERMISSIONS[r].has(permission));
-  if (!granted) return DENY;
-  if (isScoped(permission) && !hasActiveScope(ctx.scopes, resource)) return DENY;
-  return ALLOW;
+    || ctx.roles.some((role) => ROLE_PERMISSIONS[role].has(permission));
+  if (!granted) return deny(403, "NO_PERMISSION");
+  if (isScoped(permission) && !hasActiveScope(ctx.scopes, resource)) {
+    return deny(resource?.foreignProgram ? 404 : 403, "OUT_OF_SCOPE");
+  }
+  return allow();
 }
 ```
 
@@ -1298,14 +1600,15 @@ function resolveProgramAccess(ctx, permission, resource?) {
 |---|---|---|
 | Un `ADMIN` de programme devient-il propriétaire ? | **Non.** | La propriété est `Program.userId`, transférée uniquement par le propriétaire courant, explicitement et avec audit. Aucun rôle ne l'implique. |
 | Un admin d'organisation accède-t-il aux dossiers ? | **Non, sans délégation.** | §2.1.2, §4.3.7 ; aucune permission déduite de `OrganizationRole`. |
-| Un évaluateur voit-il hors scope ? | **Non.** | `application.view.assigned` + scope `APPLICATION`/`EVALUATION_ROUND`/`STAGE`/`TEAM` ; filtre en base. |
+| Un évaluateur voit-il hors scope ? | **Non.** | `application.view.assigned` + scope ; filtre en base. |
 | Un membre peut-il s'accorder des permissions ? | **Non.** | Auto-modification de `ProgramMember`, scopes, grants et denies interdite ; plafond de rôle. |
 | Peut-on retirer le dernier propriétaire ? | **Non.** | Contrôle transactionnel avant suppression/désactivation ; audit. |
-| Un scope expiré/révoqué agit-il encore ? | **Non.** | Vérification à chaque requête ; cache invalidé à la révocation. |
-| Qui vérifie ? | **Le serveur, avant toute lecture/écriture sensible.** | `resolveProgramAccess` dans les Server Actions **et** les routes API. |
-| Un deny peut-il être annulé par un grant ou un rôle ? | **Non.** | `deniedPermissions` est terminal pour les membres. |
-| Un deny peut-il bloquer le propriétaire ? | **Non.** | Le propriétaire est évalué avant les denies de membre ; seules les restrictions système s'appliquent. |
+| Un scope expiré/révoqué agit-il encore ? | **Non.** | Vérification à chaque requête ; cache invalidé. |
+| Qui vérifie ? | **Le serveur, avant toute lecture/écriture sensible.** | `resolveProgramAccess` dans les Server Actions **et** les routes privées. |
+| Un deny peut-il être annulé par un grant ou un rôle ? | **Non, pour un membre.** | `deniedPermissions` terminal. |
+| Un deny peut-il bloquer le propriétaire ? | **Non.** | Propriétaire évalué avant les denies ; seules les restrictions système s'appliquent. |
 | Un membre suspendu conserve-t-il ses grants ? | **Non.** | Statut `ACTIVE` et `expiresAt` vérifiés avant grants/denies. |
+| Le propriétaire contourne-t-il un gel légal ? | **Non.** | Le gel (niveau 4) est évalué avant la propriété. |
 
 **Points d'application obligatoires :** listes et détails de dossiers, téléchargement de pièce, export, décision, changement de statut, invitation, modification de scope, consultation d'audit, envoi de communication. Un contrôle uniquement côté UI est interdit.
 
@@ -1335,6 +1638,7 @@ function resolveProgramAccess(ctx, permission, resource?) {
    - vérifier que la `FormResponse` principale a bien `formId = ProgramForm.formId` ;
    - insérer `ProgramApplicationResponse` avec `isPrimary = true`, `programId = application.programId`, `formId = programForm.formId`, `responseIndex = 0` ;
    - insérer les réponses secondaires `SINGLE` (`responseIndex = 0`) et `REPEATABLE` (`responseIndex` croissant) ;
+   - verrouiller le dossier (`SELECT … FOR UPDATE`) **avant** toute écriture de réponse ou de statut ; c'est le verrou qui sérialise les écrivains concurrents, pas le comptage ;
    - exécuter `SELECT COUNT(*) FROM ProgramApplicationResponse WHERE applicationId = ? AND isPrimary = true` et exiger `= 1` avant `COMMIT` ; ce comptage est une **garantie applicative** sauf si les deux triggers différés de §3.13 sont installés ;
    - les FK composites `(applicationId, programId)`, `(programFormId, programId)`, `(programFormId, formId)` et `(formResponseId, formId)` rejettent toute réponse d'un autre programme ou d'un autre formulaire.
 8. **Créer l'événement.** `ProgramApplicationEvent` de type `SUBMITTED`, avec `actorType = CANDIDATE` ou `USER`.
@@ -1342,7 +1646,7 @@ function resolveProgramAccess(ctx, permission, resource?) {
 10. **Notifier.** Accusé de réception (e-mail et/ou in-app) via `ProgramMessage` + `CommunicationTemplate` ; créer un `ApplicationAccessToken` si le candidat n'a pas de compte.
 11. **Répondre.** `{ applicationId, reference, accessToken? }` — jamais l'objet Prisma complet.
 
-**Idempotence :** contrainte `ProgramApplicationResponse.formResponseId @unique` (une réponse = un dossier), `@@unique([applicationId, programFormId, responseIndex])` (un slot par formulaire) et vérification `(respondentToken, formId)`. Une seconde soumission du même token met à jour la réponse et le dossier existant si `allowEditAfterSubmit`, sinon renvoie la référence existante sans doublon. L'index partiel `isPrimary` empêche une seconde réponse principale ; le comptage transactionnel garantit qu'il en existe exactement une pour un dossier `SUBMITTED` (garantie applicative, ou SQL si les deux triggers différés de §3.13 sont installés).
+**Idempotence :** contrainte `ProgramApplicationResponse.formResponseId @unique` (une réponse = un dossier), `@@unique([applicationId, programFormId, responseIndex])` (un slot par formulaire) et vérification `(respondentToken, formId)`. Une seconde soumission du même token met à jour la réponse et le dossier existant si `allowEditAfterSubmit`, sinon renvoie la référence existante sans doublon. L'index partiel `isPrimary` empêche une seconde réponse principale ; le verrou du dossier et le comptage transactionnel garantissent qu'il en existe exactement une pour un dossier `SUBMITTED` (garantie applicative, ou SQL si les deux triggers différés de §3.13 sont installés).
 
 **Cas des réponses existantes :** une réponse déjà liée à un dossier ne peut pas être rattachée à un second dossier. La réutilisation passe par `Candidate` (identité) ou par copie explicite (`FormResponse.copiedFromId`) qui crée une **nouvelle** réponse indépendante, puis une nouvelle `ProgramApplicationResponse`.
 
@@ -1496,9 +1800,9 @@ type ChangeApplicationStatusInput = {
 #### Étape A — Schéma additif (aucune bascule de code)
 
 1. Créer les énumérations et tables nouvelles : `Organization`, `OrganizationMember`, `OrganizationInvitation`, `ProgramConfiguration`, `ProgramModule`, `ProgramTemplate`, `ProgramMember`, `ProgramMemberScope`, `ProgramInvitation`, `ProgramStage`, `ProgramActivity`, `ProgramSpeaker`, `ProgramActivitySpeaker`, `ProgramDropbox`, `Candidate`, `CandidateEmailVerification`, `CandidateClaim`, `ProgramApplicationResponse`, `ProgramApplicationEvent`, `ProgramApplicationRevision`, `ApplicationNote`, `ApplicationAccessToken`, `ProgramTeam`, `ProgramTeamMember`, `SelectionRound`, `ApplicationReview`, `ApplicationCriterionScore`, `SelectionDecision`, `FileAsset`, `ProgramDocument`, `ApplicationDocument`, `DeliverableRequest`, `DeliverableSubmission`, `ProgramAnnouncement`, `AnnouncementRecipient`, `CommunicationTemplate`, `ProgramNotificationRule`, `AuditLog`, `ProgramSequence`. Les tables historiques `Form`, `FormResponse`, `Program`, `ProgramForm`, `ProgramPhase`, `ProgramStatus`, `ProgramCriterion`, `ProgramApplication`, `ProgramEvaluation`, `ProgramMessage` ne sont **pas** recréées.
-2. Ajouter les colonnes nullables : `Program.organizationId`, `Program.slug`, `Program.templateId`, `Program.lifecycle`; `ProgramApplication.reference` (nullable d'abord), `candidateId`, `status`, `source`, dates, snapshots; `ProgramCriterion.roundId`, `order`, `isActive`; `ProgramMessage` champs de communication; `ProgramStatus.applicationStatus`, `isSystem`, `isFinal`, `isDefault`; `Candidate.emailNormalized`, `emailVerifiedAt`, `emailVerificationSource`, `claimedAt`, `mergedIntoId`; `FileAsset.storageClass`, `businessCategory`, `programId`, `applicationId`, `storageProvider`, `scanStatus`, `quarantinedAt`, `purgeAfter`, `deletedAt`; `ProgramConfiguration` champs de vérification e-mail, aveugle et rétention ; `ProgramForm.collectionMode`, `minResponses`, `maxPerApplication`; `ProgramApplicationResponse.programId`, `formId`, `responseIndex`.
-3. Créer les index et contraintes non bloquants. Les index partiels (`ProgramForm.isPrimary`, `ProgramApplicationResponse.isPrimary`, `SelectionDecision.isFinal`, `Candidate.emailNormalized` vérifié, `ProgramStatus.isDefault`) sont ajoutés en SQL brut, après vérification qu'aucune donnée existante ne viole l'unicité. `ProgramApplication.formResponseId` est actuellement **`String @unique` requis** : le rendre nullable avant de le déprécier (0 ligne concernée), puis retirer son `@unique`.
-4. **FK composites** : ajouter les supports `UNIQUE (id, programId)`, `(id, formId)` et `(id, programId, applicationStatus)`, puis les FK composites de §3.13 en `NOT VALID`, les valider après contrôle des données. Ajouter la FK de statut à trois colonnes et les triggers différés d'exclusivité des fichiers (§3.8/C12). Aucun dossier existant (0 ligne) : validation immédiate possible.
+2. Ajouter les colonnes nullables : `Program.organizationId`, `Program.slug`, `Program.templateId`, `Program.lifecycle`; `ProgramApplication.reference` (nullable d'abord), `candidateId`, `status`, `source`, dates, snapshots; `ProgramCriterion.roundId`, `order`, `isActive`; `ProgramMessage` champs de communication; `ProgramStatus.applicationStatus`, `isSystem`, `isFinal`, `isDefault`; `Candidate.emailNormalized`, `emailVerifiedAt`, `emailVerificationSource`, `claimedAt`, `mergedIntoId`; `FileAsset.storageClass`, `businessCategory`, `programId`, `applicationId`, `storageProvider`, `scanStatus`, `quarantinedAt`, `purgeAfter`, `deletedAt`; `ProgramConfiguration` champs de vérification e-mail, aveugle et rétention ; `ProgramForm.isPrimary`, `collectionMode`, `minResponses`, `maxPerApplication`; `ApplicationDocument.programId` ; `ProgramApplicationResponse.programId`, `formId`, `responseIndex`.
+3. Créer les index et contraintes non bloquants. Les index partiels (`ProgramForm.isPrimary`, `ProgramApplicationResponse.isPrimary`, `SelectionDecision.isFinal`, `Candidate.emailNormalized` vérifié, `ProgramStatus.isDefault`) sont ajoutés en SQL brut, après vérification qu'aucune donnée existante ne viole l'unicité. **Ordre impératif pour `ProgramForm.isPrimary` :** le backfill C15 (B.1) doit être exécuté **avant** la création de l'index partiel, car l'index est créé sur des données déjà backfillées. `ProgramApplication.formResponseId` est actuellement **`String @unique` requis** : le rendre nullable avant de le déprécier (0 ligne concernée), puis retirer son `@unique`.
+4. **FK composites et triggers** : ajouter les supports `UNIQUE (id, programId)`, `(id, formId)`, `(id, programId, applicationStatus)`, `FileAsset(id, programId)`, `FileAsset(id, applicationId)`, puis les FK composites de §3.13 et de §3.8 en `NOT VALID`, les valider après contrôle des données. Ajouter la FK de statut à trois colonnes. Installer ensuite, en SQL brut : `applicationId` immuable, les **deux** triggers différés de réponse principale (C16), le verrou et les triggers d'exclusivité des fichiers (C17), et le `CHECK` de cohérence des catégories. Aucun dossier existant (0 ligne) : validation immédiate possible. Les triggers et verrous sont testés en concurrence sur base temporaire avant application (§3.13, §3.8).
 5. **Jetons** : `OrganizationInvitation`, `ProgramInvitation`, `CandidateEmailVerification` et `ApplicationAccessToken` sont **créés directement** avec `tokenHash`, `tokenPrefix`, `expiresAt`, `usedAt`/`maxUses`, `revokedAt` et `attempts` ; ils n'existent pas dans le schéma actuel, donc **aucun jeton historique n'est à convertir**. `EventInvitation` reste **intact** (aucune modification de sa colonne `token`). `VerificationToken` et `PasswordResetToken` restent hors périmètre. Ne jamais recopier un jeton brut dans `tokenHash` ; si une table historique devait être traitée un jour, elle serait révoquée/renouvelée (O16).
 6. Ne rien supprimer. `Program.formId`, `ProgramPhase`, `ProgramEvaluation` et `Program.status` restent en place. Aucune colonne existante n'est renommée pendant cette étape.
 
@@ -1506,7 +1810,88 @@ type ChangeApplicationStatusInput = {
 
 #### Étape B — Backfill idempotent
 
-1. **`ProgramForm` depuis `Program.formId`** : pour chaque programme avec `formId` et sans `ProgramForm` correspondant, insérer une ligne `purpose = APPLICATION`, `isPrimary = true`, `order = 0`. État actuel : 3/3 déjà présents → aucune insertion attendue.
+> **Ordre [C15].** L'étape B.1 s'exécute **après A.2** (colonne `ProgramForm.isPrimary` créée avec `@default(false)`) et **avant A.3** (création de l'index partiel `("programId") WHERE "isPrimary" = true`). Créer l'index avant le backfill ne détecte pas les programmes sans formulaire principal et masque l'incohérence ; le backfill doit être vérifié d'abord.
+
+1. **`ProgramForm.isPrimary` depuis `Program.formId` [C15].** Les trois programmes historiques possèdent déjà leurs lignes `ProgramForm` (5 lignes, 4 formulaires distincts). Le backfill ne crée **jamais** de formulaire et ne choisit **jamais** arbitrairement : il désigne comme principal le `ProgramForm` dont le couple `(programId, formId)` correspond exactement à `Program.formId`, et laisse les autres secondaires.
+
+   **Précontrôle bloquant — à exécuter avant toute écriture :**
+
+   ```sql
+   DO $$
+   DECLARE
+     r       record;
+     v_count int;
+     v_ok    int := 0;
+   BEGIN
+     FOR r IN SELECT "id", "formId" FROM "Program" WHERE "formId" IS NOT NULL LOOP
+       SELECT count(*) INTO v_count
+       FROM "ProgramForm"
+       WHERE "programId" = r."id" AND "formId" = r."formId";
+
+       IF v_count = 0 THEN
+         RAISE EXCEPTION 'C15: programme % — aucun ProgramForm pour formId % ; résolution explicite requise', r."id", r."formId";
+       ELSIF v_count > 1 THEN
+         RAISE EXCEPTION 'C15: programme % — % ProgramForm pour formId % ; ambiguïté, arrêt sans choix arbitraire', r."id", v_count, r."formId";
+       END IF;
+
+       v_ok := v_ok + 1;
+     END LOOP;
+     RAISE NOTICE 'C15: % programme(s) avec formId vérifié(s)', v_ok;
+   END $$;
+   ```
+
+   **Backfill idempotent :**
+
+   ```sql
+   -- 1) Le formulaire référencé par Program.formId devient principal
+   UPDATE "ProgramForm" pf
+   SET "isPrimary" = true
+   FROM "Program" p
+   WHERE p."formId" IS NOT NULL
+     AND pf."programId" = p."id"
+     AND pf."formId"   = p."formId"
+     AND pf."isPrimary" IS DISTINCT FROM true;
+
+   -- 2) Tous les autres formulaires du même programme restent secondaires
+   UPDATE "ProgramForm" pf
+   SET "isPrimary" = false
+   FROM "Program" p
+   WHERE p."formId" IS NOT NULL
+     AND pf."programId" = p."id"
+     AND pf."formId" IS DISTINCT FROM p."formId"
+     AND pf."isPrimary" IS DISTINCT FROM false;
+   ```
+
+   **Postcontrôle bloquant — exactement un principal par programme concerné :**
+
+   ```sql
+   DO $$
+   DECLARE
+     r       record;
+     v_count int;
+   BEGIN
+     FOR r IN SELECT "id" FROM "Program" WHERE "formId" IS NOT NULL LOOP
+       SELECT count(*) INTO v_count
+       FROM "ProgramForm"
+       WHERE "programId" = r."id" AND "isPrimary" = true;
+
+       IF v_count <> 1 THEN
+         RAISE EXCEPTION 'C15: programme % — % formulaire(s) principal(aux), exactement 1 attendu', r."id", v_count;
+       END IF;
+     END LOOP;
+   END $$;
+   ```
+
+   **Comportement attendu.**
+
+   - Programme 1 (`formId` = B, `ProgramForm` = A + B) → B principal, A secondaire.
+   - Programme 3 (`formId` = C, `ProgramForm` = C + D) → C principal, D secondaire.
+   - Programme 2 (formulaire partagé C) → la primauté n'est déduite que si `Program.formId` non nul et correspond à une ligne **unique**. Si `Program.formId` est `NULL`, **aucun** formulaire n'est promu : le programme est signalé pour désignation manuelle. Le nombre exact de programmes avec `formId` non nul doit être confirmé à l'exécution ; le script ne devine rien.
+   - Un programme sans `formId` mais avec des `ProgramForm` n'entre pas dans le postcontrôle « exactement un » : il n'a pas de référence historique. Il est listé par un rapport en lecture seule et devra recevoir un principal explicitement lors de la configuration.
+   - **Rejeu :** les deux `UPDATE` sont filtrés par `IS DISTINCT FROM` ; un second passage ne modifie aucune ligne. Les pré/postcontrôles sont déterministes et réussissent sur l'état déjà backfillé. Aucun doublon ne peut apparaître (`@@unique([programId, formId])`).
+   - **En cas d'échec :** la transaction de migration est annulée en bloc. Aucun formulaire n'est créé, aucun n'est choisi par défaut, aucune donnée n'est laissée à moitié migrée. La résolution est manuelle et documentée.
+
+   L'insertion d'un `ProgramForm` manquant n'est **pas** effectuée par cette migration. Si un programme référence un formulaire absent, un script séparé, explicitement approuvé, peut le créer ; il ne fait pas partie du backfill automatique.
 2. **Membres de programme** : créer un `ProgramMember` `OWNER` pour chaque `Program.userId`; un `ADMIN`/`COORDINATOR` pour `responsibleUserId` s'il existe; un `EVALUATOR` pour chaque `evaluators`. État actuel : 3 propriétaires, 0 responsable, 0 évaluateur.
 3. **Configuration** : créer une ligne `ProgramConfiguration` par programme avec des valeurs sûres (`selectionEnabled = false`, `allowDrafts = true`, `requireVerifiedEmailForAnonymous = true`, `blindEvaluationMode = OFF`, `retentionAction = ARCHIVE`, `retentionDays = null`). Ne pas déduire l'activation de la sélection à partir des critères existants. Ne pas activer la rétention destructive sans validation de l'organisateur.
 4. **Modules** : créer les lignes `ProgramModule` par défaut (`WORKFLOW`, `FORMS`, `APPLICATIONS`, `TEAM`, `AUDIT` activés ; `SELECTION` désactivé). L'organisateur active le reste.
@@ -1612,9 +1997,12 @@ Traitement :
 | Fichier confidentiel servi depuis un chemin public | Moyenne | Critique | `storageClass` privé, route serveur autorisée, audit d'inventaire avant ouverture |
 | Analyse antivirus absente ou contournée | Moyenne | Élevé | `scanStatus`, quarantaine, refus de service des fichiers non `CLEAN` |
 | Fuite de jeton de reprise | Faible | Élevé | Hash non réversible, expiration, révocation, usage borné, rotation |
-| Jeton d'invitation stocké en clair | Moyenne | Élevé | `tokenHash` pour les 4 systèmes ; révocation/renouvellement des invitations existantes |
+| Jeton `EventInvitation` en clair, jamais validé mais exposé par l'API | Moyenne | Élevé (si un chemin de validation apparaît) | Ne pas réutiliser ce modèle ; `tokenHash` pour les 4 nouveaux systèmes ; restreindre `GET /api/events/[id]/admins` avant production (C18/O16) |
 | Liaison automatique de comptes OAuth par e-mail | Moyenne | Élevé | Désactiver `allowDangerousEmailAccountLinking` ; réclamation explicite (O13) |
-| Réponse principale absente sur un dossier soumis | Faible | Élevé | Comptage transactionnel + double trigger différé (O14) |
+| Réponse principale absente sur un dossier soumis | Faible | Élevé | Verrou du dossier parent + comptage transactionnel + double trigger différé (O14) |
+| Perte de la réponse principale par déplacement de `applicationId` | Faible | Moyen | `applicationId` immuable, rejeté par trigger (C16) |
+| Double rattachement concurrent d'un `FileAsset` | Faible | Élevé | Advisory lock + `FOR UPDATE` + triggers inter-tables (C17/O19) |
+| Fichier rattaché au mauvais programme ou dossier | Faible | Élevé | FK composites de portée + `CHECK` de catégorie (C17) |
 | Course sur `responseIndex` en collecte répétable | Faible | Moyen | Verrou de ligne + `MAX(responseIndex)+1` + unique `(applicationId, programFormId, responseIndex)` |
 | FK composites bloquantes à la migration | Faible | Moyen | Tables petites, `NOT VALID` puis `VALIDATE CONSTRAINT`, revue SQL |
 | Statut `statusId` incohérent ou d'un autre programme | Faible | Élevé | FK composite `(statusId, programId, status)` + opération unique auditée |
@@ -1625,7 +2013,7 @@ Traitement :
 
 ### 7.2 Décisions validées
 
-Les 14 décisions du 10/12/2026 sont intégrées. Le tableau indique où chacune est mise en œuvre dans la cible.
+Les 14 décisions du 10/12/2026 sont intégrées. Le tableau indique où chacune est mise en œuvre dans la cible. Les décisions C15–C19 de la révision 5 sont synthétisées en §3.15 et ne modifient aucune de ces 14 décisions.
 
 | # | Décision | Statut | Emplacement dans la cible |
 |---:|---|---|---|
@@ -1675,6 +2063,8 @@ Les 14 décisions du 10/12/2026 sont intégrées. Le tableau indique où chacune
 
 #### Décisions encore ouvertes
 
+> **Lecture de ce tableau.** O14 et O19 ne sont plus des choix ouverts : la solution est retenue (double trigger différé ; verrou + triggers inter-tables). Elles restent listées avec la validation par test qui les clôt. Les autres points restent de vraies décisions à prendre.
+
 | # | Question ouverte | Impact | Recommandation |
 |---:|---|---|---|
 | O1 | Fournisseur et format exact de vérification e-mail (lien, code, durée, renvoi) | Moyen | Lien signé + code de secours, 24 h, renvoi limité |
@@ -1690,12 +2080,12 @@ Les 14 décisions du 10/12/2026 sont intégrées. Le tableau indique où chacune
 | O11 | Fournisseur d'analyse antivirus et politique de quarantaine | Élevé | Obligatoire avant ouverture des dépôts de fichiers |
 | O12 | Résidence des données et sous-traitants | Moyen | À cadrer avec le juridique avant production |
 | O13 | Politique de liaison de comptes OAuth (`allowDangerousEmailAccountLinking`) | Élevé | Désactiver le lien automatique par e-mail ; rattachement explicite via réclamation |
-| O14 | Renforcement « exactement une réponse principale » : double trigger différé ou transaction seule | Moyen | Deux triggers (réponses + dossier) pour une garantie SQL complète ; sinon comptage applicatif obligatoire |
+| O14 | **Décidé** — « exactement une » réponse principale : `applicationId` immuable + verrou parent + double trigger différé | Moyen (validation) | Solution retenue, garantie SQL si les deux triggers sont installés ; valider par les 10 tests concurrents de §3.13 sur base temporaire |
 | O15 | Périmètre des formulaires `REPEATABLE` et plafonds par défaut | Moyen | Réserver aux purposes compatibles, `maxPerApplication` explicite |
-| O16 | Devenir des jetons en clair **hors périmètre** (`EventInvitation`, `VerificationToken`) | Faible | Nouveaux modèles créés directement en hash ; toute table historique traitée plus tard serait révoquée/renouvelée, jamais convertie |
+| O16 | Jeton en clair de `EventInvitation` (hors périmètre) : jamais validé, sans expiration, exposé par `GET /api/events/[id]/admins` | **Moyen** (Élevé si un chemin de validation apparaît) | Ne pas modifier dans cette mission ; nouveaux modèles créés en `tokenHash` ; corriger l'exposition et décider d'une révocation/rotation avant production |
 | O17 | Gouvernance de la table de transitions et des statuts par défaut | Moyen | Table versionnée, revue par programme, défaut explicite |
 | O18 | Stratégie d'inventaire et de reclassement des fichiers `public/uploads` | Élevé | Inventaire lecture seule, aucun déplacement avant O2/O11 |
-| O19 | Exclusivité des fichiers : triggers inter-tables ou table d'attachement unique polymorphe | Moyen | Triggers différés (retenu, garantie SQL) ; la table unique reste une alternative si le coût des triggers devient gênant |
+| O19 | **Décidé** — exclusivité des fichiers : verrou `FileAsset` + triggers inter-tables (table polymorphe non retenue) | Moyen (validation) | Valider par les 10 tests concurrents de §3.8 ; la table d'attachement unique reste une alternative documentée, non retenue |
 
 #### Risques nécessitant encore une décision explicite
 
@@ -1705,9 +2095,9 @@ Les 14 décisions du 10/12/2026 sont intégrées. Le tableau indique où chacune
 4. **Vérification e-mail (O1).** Le choix du fournisseur conditionne la faisabilité de la candidature anonyme ; en attendant, `requireCandidateAccount = true` est le repli sûr.
 5. **Fusion d'identités (O6).** En l'absence d'outil, les doublons restent séparés et la réclamation reste la voie officielle.
 6. **Liaison OAuth (O13).** Tant que `allowDangerousEmailAccountLinking` reste actif, la règle « aucune fusion automatique » n'est pas respectée pour Google ; à corriger avant production.
-7. **Réponse principale (O14).** Le comptage applicatif est obligatoire ; une garantie SQL complète exige **deux** triggers différés (réponses + dossier). Un trigger unique sur les réponses ne suffit pas.
+7. **Réponse principale (O14).** Décision retenue : `applicationId` immuable, verrou du dossier parent, deux triggers différés. La garantie est SQL si les deux triggers sont installés, applicative sinon (transaction verrouillée). Reste à valider par les tests concurrents sur base temporaire.
 8. **Fichiers existants (O18).** Aucun déplacement ni reclassement tant que le stockage privé et l'antivirus ne sont pas choisis ; les fichiers sensibles déjà publics doivent être identifiés et restreints.
-9. **Exclusivité des fichiers (O19).** Tant que les triggers inter-tables ne sont pas appliqués, l'exclusivité repose sur le service et n'est pas garantie en SQL.
+9. **Exclusivité des fichiers (O19).** Décision retenue : verrou `FileAsset` + triggers inter-tables. Tant qu'ils ne sont pas appliqués, l'exclusivité repose sur le service et n'est pas garantie en SQL ; les tests concurrents doivent précéder la mise en production.
 
 ---
 
@@ -1716,7 +2106,7 @@ Les 14 décisions du 10/12/2026 sont intégrées. Le tableau indique où chacune
 | Sous-phase | Contenu | Critère de sortie |
 |---|---|---|
 | **2.0 — Validation** | Ce rapport, décisions validées §7.2, points ouverts §7.3 | Validation écrite du schéma et de la stratégie |
-| **2.1 — Schéma additif** | Enums, tables, colonnes nullables, index (dont partiels SQL) ; SQL généré et revu ; essai shadow | `prisma validate`, migration dry-run OK, aucune donnée modifiée |
+| **2.1 — Schéma additif** | Enums, tables, colonnes nullables, index (dont partiels SQL) ; SQL généré et revu ; essai shadow — procédure détaillée en §10 | `prisma validate`, migration dry-run OK, aucune donnée modifiée |
 | **2.2 — Backfill** | `ProgramForm`, membres, configuration, modules, slugs, étapes, inventaire fichiers | Counts cohérents, scripts idempotents, rollback testé |
 | **2.3 — Autorisations** | `permissions.ts`, `authorization.ts`, évolution de `access.ts`, garde des Server Actions, tests d'autorisation | Matrice couverte, refus par défaut, tests rôles/scopes, typecheck/build |
 | **2.4 — Candidatures** | `Candidate`, vérification e-mail, réclamation, soumission publique, dossier, événements, brouillons, retrait, jetons | Soumission de bout en bout, doublons impossibles, reprise sécurisée, audit écrit |
@@ -1762,7 +2152,7 @@ Chaque sous-phase respecte : aucune régression, typecheck, build, smoke test, p
 
 ### 9.3 Modèles existants non concernés
 
-- `EventInvitation` : conservé, non modifié. Sert de modèle pour `ProgramInvitation`.
+- `EventInvitation` : conservé, non modifié. **N'est pas un modèle de jeton** : `token` est en clair, jamais validé, sans expiration (C18) ; les nouveaux systèmes utilisent `tokenHash`.
 - `OrganizationProfile` : conservé comme fiche publique. Aucune migration.
 - `IndividualProfile` : conservé ; pourra alimenter `Candidate.profileData` lors de la création d'un candidat.
 - `RecruitmentCampaign`, `RecruitmentCampaignForm`, `Candidature` : conservés ; le recrutement garde son propre cycle.
@@ -1775,12 +2165,30 @@ Chaque sous-phase respecte : aucune régression, typecheck, build, smoke test, p
 - Les quatre systèmes de jetons utilisent `tokenHash` (HMAC-SHA-256), expiration, révocation, usage contrôlé et absence de jeton brut dans les logs. `EventInvitation` (jeton en clair historique) reste **hors périmètre et intact**.
 - Les FK composites garantissent en base qu'une réponse, un formulaire et un dossier appartiennent au même programme et au même formulaire.
 - Le libellé de statut est relié au statut canonique **et au même programme** par FK composite à trois colonnes ; aucune écriture directe de `status`/`statusId` hors de `changeApplicationStatus`.
-- Les fichiers `PRIVATE_ORG`/`PRIVATE_CANDIDATE` sont stockés hors de `public/uploads`, mis en quarantaine avant analyse, contrôlés (type, taille, nom, checksum, antivirus) et servis via une route autorisée, jamais par un chemin public devinable. Un `FileAsset` n'appartient qu'à un seul document, garanti par `fileAssetId @unique` et les triggers inter-tables.
+- Les fichiers `PRIVATE_ORG`/`PRIVATE_CANDIDATE` sont stockés hors de `public/uploads`, mis en quarantaine avant analyse, contrôlés (type, taille, nom, checksum, antivirus) et servis via une route autorisée, jamais par un chemin public devinable. Un `FileAsset` n'appartient qu'à un seul document, garanti par `fileAssetId @unique` dans chaque table, le verrou `FileAsset` et les triggers inter-tables ; l'appartenance au programme/dossier est garantie par les FK composites (C17).
 - Le propriétaire du programme a un accès total sans scope, mais reste soumis aux restrictions système (compte, module, archivage) ; il n'est jamais bloqué par un deny de membre.
 - Aucun droit de programme n'est déduit du rôle d'organisation ; la délégation est explicite et auditée.
 - `User.emailVerified` n'est jamais présumé : la vérification candidate est explicite et tracée par `emailVerificationSource`.
 - Les erreurs serveur ne doivent pas révéler l'existence d'un dossier ou d'un membre non autorisé (404 plutôt que 403 lorsque nécessaire).
 - Les 92 fichiers suivis et les 3 fichiers non suivis de la baseline restent protégés ; aucun commit ni stash sans autorisation.
+
+---
+
+## 10. Préparation de la phase 2.1 — Implémentation du schéma
+
+Cette section fixe l'ordre de travail du passage à l'implémentation. Elle ne remet pas en cause les décisions des révisions 1 à 5.
+
+1. **Vérifier une dernière fois le schéma réel.** Relire `prisma/schema.prisma` et les dépendances des modèles concernés (`Program`, `ProgramForm`, `ProgramApplication`, `Form`, `FormResponse`). Confirmer les points de compatibilité déjà identifiés : `ProgramApplication.status` est un champ de relation à renommer `statusLabel` ; `formResponseId` est requis et doit devenir nullable ; `Program.formId` reste en place.
+2. **Préparer les modifications additives de `prisma/schema.prisma`.** Enums, tables, colonnes nullables, relations et `@@unique` de support. Aucune suppression, aucun renommage de colonne SQL. Valider que les relations Prisma restent exprimables (optionalité homogène) et que les contraintes non exprimables restent en SQL brut.
+3. **Générer la migration sans l'appliquer.** `bunx prisma migrate dev --create-only --name phase2_programs_schema`.
+4. **Examiner et corriger le SQL généré.** Ajouter ou vérifier : FK composites, index partiels, `CHECK`, `applicationId` immuable, les deux triggers de réponse principale (C16), les triggers et verrous d'exclusivité des fichiers (C17), le backfill `ProgramForm.isPrimary` (C15) dans le bon ordre.
+5. **Exécuter `prisma validate`.** Aucun avertissement bloquant ; les contraintes SQL brutes ne doivent pas être écrasées par une régénération.
+6. **Tester sur une base PostgreSQL temporaire ou shadow.** `prisma migrate deploy` sur une base jetable, puis comparaison des counts, des contraintes et des index avec l'attendu.
+7. **Vérifier le backfill, les contraintes, les triggers et la concurrence.** Rejouer les scripts de §6.3/B.1 (idempotence), puis les 10 tests de §3.13 (réponse principale) et les 10 tests de §3.8 (fichiers) avec **deux sessions** concurrentes.
+8. **Exécuter le typecheck et le build.** `bun run typecheck` puis `bun run build`. Aucun smoke test destructif, aucune écriture sur la base réelle.
+9. **Présenter le diff complet et les résultats avant toute application.** Le diff du schéma, le SQL de migration, les sorties de tests et les counts sont soumis à revue. Aucune migration n'est appliquée sur la base réelle sans validation explicite.
+
+**Prérequis de mise en production, non bloquants pour le schéma.** Le choix du stockage privé (O2), le fournisseur antivirus (O11), la désactivation de `allowDangerousEmailAccountLinking` (O13) et l'inventaire des fichiers sensibles de `public/uploads` (O18) restent obligatoires **avant toute ouverture au public**, mais ils ne conditionnent pas les travaux de schéma, qui peuvent avancer sans exposer de fichier sensible. De même, `EventInvitation` reste intact et n'est pas un prérequis du schéma.
 
 ---
 
@@ -1834,20 +2242,20 @@ Points vérifiés :
 
 ## Annexe C — État de protection du dépôt
 
-- Branche : `main`, HEAD `f7b7cd4`.
-- 92 fichiers suivis modifiés avant la Phase 1, ensemble inchangé après la Phase 1.
-- 3 fichiers non suivis préexistants sauvegardés.
+- Branche : `main`, HEAD actuel `8cfc364` — commit documentaire de la révision 4, poussé sur demande explicite. La révision 5 est **non commitée**. Référence historique de la baseline Phase 1 : `f7b7cd4`.
+- 92 fichiers suivis modifiés avant la Phase 1, ensemble inchangé après la Phase 1 et après la révision 5.
+- 3 fichiers non suivis préexistants sauvegardés ; la sauvegarde de `public/uploads/d6e10804-….jpg` est absente, son intégrité n'est donc pas démontrable par hash — il n'a pas été modifié.
 - Baseline Phase 1 conservée : `C:\Users\LENOVO\AppData\Local\Temp\opencode\eventflow-baseline-20261210-131950\` (`tracked-changes.patch`, SHA-256 `5A5BE3AF83EB08BEA7FA2BB80A5DDA798ED4C1C03C643CEE7A48A1DD5EE82A82`).
-- Aucun `reset`, `checkout` destructif, `clean`, `stash`, `add` ou `commit` exécuté.
+- Aucun `reset`, `checkout` destructif, `clean`, `stash`, `add` ou `commit` exécuté pendant la révision 5 ; aucun staging.
 - `prisma/schema.prisma` non modifié ; aucune migration créée ou exécutée ; aucune donnée écrite.
 
 ---
 
-**Fin du rapport de conception Phase 2 — révision 4.**  
-**Corrections intégrées :** C1–C9 (§3.13) et C10–C14 (§3.14).  
-**Décisions des révisions 1 à 3 :** conservées et couvertes (§7.2).  
-**Décisions encore ouvertes :** O1–O19 (§7.3).  
-**Décision attendue :** validation explicite du schéma cible, des modèles Prisma, de la règle unique de permissions (§4.6) et de la stratégie de migration — avant toute modification de `prisma/schema.prisma` ou toute migration. Aucune contrainte SQL n'a été exécutée. `EventInvitation` et `prisma/schema.prisma` n'ont pas été modifiés.
+**Fin du rapport de conception Phase 2 — révision 5 (dernière révision documentaire).**  
+**Corrections intégrées :** C1–C9 (§3.13), C10–C14 (§3.14), C15–C19 (§3.15).  
+**Décisions des révisions 1 à 5 :** conservées et couvertes (§7.2, §3.15).  
+**Décisions encore ouvertes :** O1–O19 (§7.3) ; O14 et O19 sont tranchées, seuls leurs tests de validation restent à exécuter.  
+**Décision attendue :** validation explicite du schéma cible, des modèles Prisma, de la règle unique de permissions (§4.6) et de la stratégie de migration — avant toute modification de `prisma/schema.prisma` ou toute migration. Aucune contrainte SQL n'a été exécutée. `EventInvitation` et `prisma/schema.prisma` n'ont pas été modifiés. La phase 2.1 ne démarre pas avant la revue de cette révision.
 
 
 
